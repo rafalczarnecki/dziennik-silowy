@@ -54,7 +54,7 @@ Bloki układają się w cykle po 3 (ok. 12 tygodni, tyle co przegląd z Claude):
 ## Budowa i testy
 
 - `src/dziennik-silowy.html`: źródło aplikacji (jeden plik). `index.html` i `sw.js` powstają z niego przez `npm run build`.
-- `tests/app.test.js`: testy aplikacji w jsdom na sztucznych danych (trening, podpowiedzi, zastój, lżejszy tydzień, plany, kopia na GitHubie, import, migracja, budowanie wszystkich animacji, generator bloku i ocena planu, model czasu, ekran podglądu bloku, cykl z tygodniem testu, lista bloków, zapas w ostatniej serii, serie rozgrzewkowe i talerze).
+- `tests/app.test.js`: testy aplikacji w jsdom na sztucznych danych (trening, podpowiedzi, zastój, lżejszy tydzień, plany, kopia na GitHubie, import, migracja, budowanie wszystkich animacji, generator bloku i ocena planu, model czasu, ekran podglądu bloku, cykl z tygodniem testu, lista bloków, zapas w ostatniej serii, serie rozgrzewkowe i talerze, nowe ćwiczenia w bazie).
 - `tests/collide.js`: test kolizji animacji (ciało ze sprzętem i części ciała ze sobą) względem wzorca `tests/collide-baseline.json`.
 - `npm test` uruchamia oba. Zmiany trafiają na gałąź `dev`; GitHub Actions uruchamia testy i dopiero po ich zaliczeniu przenosi zmianę na `main`, skąd publikuje się strona.
 - W repozytorium nie ma danych treningowych ani prywatnych planów: testy używają sztucznego planu.

@@ -314,6 +314,7 @@ const ALT={
   'Kas row w oparciu o ławkę':['Wiosłowanie hantlem jednorącz','Wiosłowanie podchwytem','Wiosłowanie na maszynie'],
   'Pendlay row':['Wiosłowanie sztangą w opadzie','Wiosłowanie hantlem jednorącz','Wiosłowanie na maszynie'],
   'Face pull':['Odwrotne rozpiętki na maszynie','Trap Y raise'],
+  'Odwrotne rozpiętki na maszynie':['Y raise i rozpiętki z hantlami','Face pull','Trap Y raise'],'Trap Y raise':['Y raise i rozpiętki z hantlami','Odwrotne rozpiętki na maszynie'],
   'Bayesian curl':['Uginanie ramion z hantlami','Biceps z supinacją'],
   'Ściąganie drążka nachwytem':['Podciąganie nachwytem','Ściąganie drążka chwytem neutralnym'],
   'Ściąganie drążka poziomo':['Wiosłowanie hantlem jednorącz','Wiosłowanie na maszynie'],
@@ -324,7 +325,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-11-19f';
+const VER='2026-12-02a';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -567,7 +568,7 @@ const MX={
   bench:['Wyciskanie touch and go','Wyciskanie leżąc (WLZ)','Wyciskanie z pauzą 2 s','Larsen press','Spoto press','Wyciskanie hantli','Wyciskanie hantli na skosie dodatnim','Wyciskanie na skosie dodatnim','Pompki z obciążeniem','Wyciskanie hantli chwytem młotkowym','Wyciskanie hantli chwytem neutralnym'],
   close:['Wyciskanie leżąc wąsko','Floor press','JM press','Pompki na poręczach'],
   ohp:['OHP','Wyciskanie hantli nad głowę siedząc','Landmine press'],
-  lat:['Wznosy bokiem'], rear:['Odwrotne rozpiętki na maszynie','Face pull','Powell raises','Trap Y raise'],
+  lat:['Wznosy bokiem'], rear:['Odwrotne rozpiętki na maszynie','Face pull','Powell raises','Trap Y raise','Y raise i rozpiętki z hantlami'],
   vpull:['Podciąganie nachwytem','Podciąganie podchwytem','Podciąganie chwytem neutralnym','Ściąganie drążka nachwytem','Ściąganie drążka szerokim chwytem','Ściąganie drążka podchwytem','Ściąganie drążka chwytem neutralnym','Hammer na plecy szeroko'],
   hpull:['Pendlay row','Wiosłowanie podchwytem','Wiosłowanie hantlem jednorącz','Wiosłowanie na wyciągu siedząc','Kas row w oparciu o ławkę','Ściąganie drążka poziomo','Wiosłowanie na maszynie','Wiosłowanie sztangą w opadzie'],
   curl:['Biceps z supinacją','Uginanie ramion z hantlami','Uginanie ramion młotkowe','Bayesian curl'],
@@ -879,6 +880,7 @@ const G={
  'Powell raises':[['dR','dS'],[],'Połóż się bokiem na ławce skośnej. Górną ręką z hantlem unoś ramię z dołu do pionu, łokieć lekko ugięty, i opuszczaj powoli.','Bardzo lekki hantel, liczy się kontrola.'],
  'Trap Y raise':[['traps','dR'],['dS'],'Leżąc przodem na ławce skośnej, z lekkimi hantlami. Unoś proste ręce przed siebie i na skos, w kształt litery Y, kciuki w górę, łopatki ściągając w dół.','Bardzo lekkie ciężary.'],
  'Face pull':[['dR','traps'],['biceps'],'Linka wyciągu na wysokości twarzy, chwyt za linę. Ciągnij do twarzy, rozchylając końce liny na boki i obracając ręce na zewnątrz, aż pięści będą obok uszu. Zatrzymaj, wróć.','Dłuższa lina lub dwie liny dają pełniejszy ruch.'],
+ 'Y raise i rozpiętki z hantlami':[['dR','traps'],['dS'],'Leżąc przodem na ławce skośnej (30–45°), klatka oparta, lekkie hantle w zwisie. 10 powtórzeń: unoś proste ręce przed siebie i lekko na boki, w kształt litery Y, kciuki w górę. Bez przerwy 10 rozpiętek: rozchylaj ręce na boki do linii barków. Potem znów 10 Y i 10 rozpiętek, razem 40 powtórzeń tym samym ciężarem.','Bardzo lekkie hantle, ok. 2–5 kg. Klatka cały czas na ławce, łopatki w dół, łokcie lekko ugięte, bez bujania. Ukłucie z przodu barku przy Y: skróć zakres. Zapisuj jako 2 serie: Y i rozpiętki; ciężar dokładaj, gdy wszystkie 40 powtórzeń wychodzi czysto.'],
  'Odwrotne rozpiętki na maszynie':[['dR'],['traps'],'Usiądź przodem do oparcia maszyny do rozpiętek. Rozchylaj proste ręce do tyłu do linii barków, zatrzymaj, wracaj powoli.','Nie ściągaj mocno łopatek, niech pracują barki.'],
  'Podciąganie nachwytem':[['lats'],['biceps','traps','fore','dR'],'Chwyt nachwytem trochę szerszy niż barki. Z pełnego zwisu ściągnij łopatki w dół i podciągnij się, aż broda minie drążek. Opuszczaj się powoli do pełnego wyprostu rąk.','Bez bujania. Dodatkowy ciężar na pasie.'],
  'Podciąganie podchwytem':[['lats','biceps'],['traps','fore'],'Chwyt podchwytem na szerokość barków. Z pełnego zwisu podciągnij się, aż broda minie drążek, i opuszczaj powoli.','Pełny zwis na dole w każdym powtórzeniu.'],
@@ -2025,7 +2027,7 @@ const NAMEANIM={'Front squat':'fsquat','Przysiad z pauzą':'squatP','Przysiad go
   'Wyciskanie hantli chwytem młotkowym':'cbench','Wyciskanie hantli chwytem neutralnym':'cbench',
   'Wyciskanie na skosie dodatnim':'incline','Wyciskanie hantli na skosie dodatnim':'incline','Pompki na poręczach':'dip','Pompki z obciążeniem':'pushup',
   'Wyciskanie hantli nad głowę siedząc':'ohpS','Landmine press':'landmine','Powell raises':'powell','Trap Y raise':'yraise','Face pull':'facepull',
-  'Odwrotne rozpiętki na maszynie':'revflyM','Podciąganie podchwytem':'pullupN','Podciąganie chwytem neutralnym':'pullupN',
+  'Odwrotne rozpiętki na maszynie':'revflyM','Y raise i rozpiętki z hantlami':'yraise','Podciąganie podchwytem':'pullupN','Podciąganie chwytem neutralnym':'pullupN',
   'Ściąganie drążka nachwytem':'pulldown','Ściąganie drążka szerokim chwytem':'pulldown','Hammer na plecy szeroko':'pulldown',
   'Ściąganie drążka podchwytem':'pulldownN','Ściąganie drążka chwytem neutralnym':'pulldownN',
   'Ściąganie drążka poziomo':'crow','Wiosłowanie na wyciągu siedząc':'crow','Wiosłowanie na maszynie':'mrow',

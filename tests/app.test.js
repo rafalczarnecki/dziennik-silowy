@@ -382,6 +382,13 @@ test('rozgrzewka: pierwsze ćwiczenie dnia i pierwsze złożone na nierozgrzaną
   eq(A.errs,[]);eq(B.errs,[]);
 });
 
+test('Y raise i rozpiętki z hantlami: w bazie, tylne barki, animacja, zamiennik rozpiętek',async()=>{
+  const A=app(base());await wait(50);const n='Y raise i rozpiętki z hantlami';
+  ok(A.T.G[n]&&A.T.patOf(n)==='rear'&&A.T.musOf(n).bt===1,'wzorzec i partia');ok(A.T.moveAnim(n),'animacja');
+  const P={type:'dziennik-plan',v:1,id:'yr',name:'YR',dayPrefix:'',weeks:4,days:[{name:'A',ex:[['Odwrotne rozpiętki na maszynie',3,15,'',1]]}],extra:{sport:[[]],wolverine:[[]],sila:[[]]}};
+  A.T.loadPlan(JSON.stringify(P),true);A.d.querySelector('[data-swapopen]').click();ok(A.d.querySelector('[data-swap="0|Y raise i rozpiętki z hantlami"]'),'na liście zamienników');eq(A.errs,[]);
+});
+
 (async()=>{
   const only=process.argv[2];
   for(const [n,f] of tests){if(only&&!n.includes(only))continue;
