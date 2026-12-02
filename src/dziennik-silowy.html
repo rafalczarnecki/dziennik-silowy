@@ -365,7 +365,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-12-02e';
+const VER='2026-12-02f';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1734,7 +1734,7 @@ function v3dRig(root){
   const fing=[],AX=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(a=>new V(...a));
   ['Left','Right'].forEach(X=>['Index','Middle','Ring','Pinky','Thumb'].forEach(f=>[1,2,3].forEach(i=>{const b=B[X+'Hand'+f+i],c=B[X+'Hand'+f+(i+1)];if(!b||!c)return;
     const q0=b.quaternion.clone();let best=AX[0],bs=-9;AX.forEach(ax=>{b.quaternion.copy(q0);b.rotateOnAxis(ax,.6);b.updateMatrixWorld(true);const s=wp(c).sub(wp(b)).normalize().dot(down);if(s>bs){bs=s;best=ax}});
-    b.quaternion.copy(q0);b.updateMatrixWorld(true);fing.push({b,q0,ax:best,ang:f==='Thumb'?[0,.45,.55][i-1]:[1.1,1.3,1][i-1]})})));
+    b.quaternion.copy(q0);b.updateMatrixWorld(true);fing.push({b,q0,ax:best,ang:f==='Thumb'?[0,.45,.55][i-1]:[.95,1.15,.9][i-1]})})));
   const hipOff=wp(B.Hips).sub(wp(B.LeftUpLeg).add(wp(B.RightUpLeg)).multiplyScalar(.5));
   return {root,B,rest,CH,fwd,up,left,sc,footPitch,fing,ankY:(wp(B.LeftFoot).y+wp(B.RightFoot).y)/2,hipOff};
 }
@@ -1742,13 +1742,42 @@ function v3dBasis(d,r){const T=THREE;d=d.clone().normalize();r=r.clone().sub(d.c
 // punkt aplikacji (x do przodu, y w górę, z w lewo; 1 j. ≈ 2 cm) -> świat 3D; podłoga aplikacji (-3) leży na y=0
 function v3dW(M,p,cx){const T=THREE;return M.fwd.clone().multiplyScalar((p[0]-cx)*M.sc).add(new T.Vector3(0,p[1]*M.sc+M.ankY,0)).add(M.left.clone().multiplyScalar((p[2]||0)*M.sc))}
 function v3dApply(M,D,st){
-  const T=THREE,V=T.Vector3,J=st.J,W=p=>v3dW(M,p,D.cx),wp=b=>b.getWorldPosition(new V());
-  const g=D.gr[0]+(D.gr[1]-D.gr[0])*st.f,F=anatFrames(J,D.a.sup,g,0),phi=(90-g)*d2r,v=(a,b)=>W(J[b]).sub(W(J[a])),vec=x=>M.fwd.clone().multiplyScalar(x[0]).add(new V(0,x[1],0)).add(M.left.clone().multiplyScalar(x[2]));
+  const T=THREE,V=T.Vector3;let J=st.J;
+  const W=p=>v3dW(M,p,D.cx),wp=b=>b.getWorldPosition(new V());
+  // chwyt gryfu: gryf leży w dłoni u nasady palców (ok. 7 cm od nadgarstka, 2,5 cm w stronę wnętrza), palce go obejmują;
+  // nachwytem kciuki po wewnętrznej stronie (do środka gryfu), podchwytem po zewnętrznej
+  const g0=D.gr[0]+(D.gr[1]-D.gr[0])*st.f,GP=3.6,PO=1.3;V3D.barOff=null;
+  const pb=D.pr.find(p=>p[0]==='bar'||p[0]==='hbar'),line=D.st.find(e=>e[0]==='line'),hold=(D.a.A&&D.a.A.hold)||(D.a.B&&D.a.B.hold);
+  const barG=!!(pb||hold)&&!D.pr.some(p=>/^db|hex/.test(p[0]))&&Math.abs(g0)>40;
+  const palmW=(s,Jx)=>{const f=W(Jx['wr'+s]).sub(W(Jx['el'+s])).normalize(),t=M.left.clone().multiplyScalar((s==='L'?-1:1)*(g0<0?1:-1));t.sub(f.clone().multiplyScalar(t.dot(f)));
+    if(t.lengthSq()<1e-4)return null;t.normalize();return s==='L'?new V().crossVectors(f,t):new V().crossVectors(t,f)};
+  const toApp=p=>[p.dot(M.fwd),p.y,p.dot(M.left)];
+  if(barG&&!J._free){
+    const grip=(s,Jx)=>{const p=palmW(s,Jx);return p?v3(nrm3(sub3(Jx['wr'+s],Jx['el'+s])).map(x=>x*GP),toApp(p),PO):null};
+    if(pb&&/^wr/.test(pb[1]||'')){ // gryf w dłoniach: przesuwamy gryf (tylko w 3D), talerze nie schodzą pod podłogę
+      const gL=grip('L',J),gR=grip('R',J);if(gL&&gR){const fL=nrm3(sub3(J.wrL,J.elL)),fR=nrm3(sub3(J.wrR,J.elR));
+        let o=sub3(mid3(gL,gR),mid3(fL,fR).map(x=>x*GRIPD));const c=barAt(J,pb[1],pb[2]);if(pb[0]==='bar'&&c[1]+o[1]<PLATE-3+.3)o[1]=PLATE-3+.3-c[1];V3D.barOff=o}}
+    else{ // gryf na barkach/biodrach lub drążek: dłonie do gryfu
+      const c=pb?barAt(J,pb[1],pb[2]):line?line[1]:null;
+      if(c){J=Object.assign({},J);const dl=[];
+        ['L','R'].forEach(s=>{const wr=J['wr'+s],el=J['el'+s],sh=J['sh'+s],bp=[c[0],c[1],wr[2]];if(len3(sub3(wr,bp))>16)return;
+          const u=nrm3(sub3(bp,el)),pa=palmW(s,J),tg=pa?v3(v3(bp,u,-GP),toApp(pa),-PO):v3(bp,u,-GP);
+          if(!pb){dl.push(sub3(tg,wr));return}
+          // dwa odcinki (ramię, przedramię) do nadgarstka; łokieć po tej samej stronie co w animacji
+          const L1=len3(sub3(el,sh)),L2=len3(sub3(wr,el)),dv=sub3(tg,sh),d=Math.min(len3(dv),L1+L2-.01),uu=nrm3(dv),aa=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-aa*aa));
+          const pp=perp3(sub3(el,sh),uu),pl=len3(pp),pn=pl>1e-6?pp.map(x=>x/pl):[0,-1,0],e2=v3(v3(sh,uu,aa),pn,h);J['el'+s]=e2;J['wr'+s]=v3(e2,nrm3(sub3(tg,e2)),L2)});
+        // zwis na drążku: całe ciało przesunięte tak, żeby dłonie objęły drążek
+        if(!pb&&dl.length){const o=dl.reduce((s,x)=>v3(s,x,1/dl.length),[0,0,0]);Object.keys(J).forEach(k=>{if(Array.isArray(J[k])&&J[k].length===3)J[k]=v3(J[k],o)})}}}
+  }
+  const g=g0,F=anatFrames(J,D.a.sup,g,0),phi=(90-g)*d2r,v=(a,b)=>W(J[b]).sub(W(J[a])),vec=x=>M.fwd.clone().multiplyScalar(x[0]).add(new V(0,x[1],0)).add(M.left.clone().multiplyScalar(x[2]));
   const zt=vec(F.zt),hipL=v('hpR','hpL'),tg={Hips:[v('hp','s1'),hipL],Spine:[vec(F.segs[1].d),hipL.clone().add(zt)],Spine1:[vec(F.segs[2].d),zt],Spine2:[vec(F.segs[2].d),zt],Neck:[vec(F.segs[3].d),zt],Head:[vec(F.segs[3].d),zt]};
-  [['L','Left'],['R','Right']].forEach(([s,X])=>{const S=F.side[s],palm=vec(nrm3(v3(S.fa.fr.map(x=>x*Math.cos(phi)),S.fa.lat,-Math.sin(phi))));
+  V3D.palm={};
+  [['L','Left'],['R','Right']].forEach(([s,X])=>{const S=F.side[s];let palm=vec(nrm3(v3(S.fa.fr.map(x=>x*Math.cos(phi)),S.fa.lat,-Math.sin(phi))));
+    if(barG){const p=palmW(s,J);if(p)palm=p}
+    V3D.palm[s]=palm;
     const fd=v('an'+s,'to'+s).normalize(),upp=new V(0,1,0).sub(fd.clone().multiplyScalar(fd.y)).normalize();
     tg[X+'Shoulder']=[v('sh','sh'+s),vec(F.segs[2].d)];tg[X+'Arm']=[v('sh'+s,'el'+s),vec(S.hum.fr)];tg[X+'ForeArm']=[v('el'+s,'wr'+s),palm];
-    tg[X+'Hand']=[vec(sub3(S.hand[1],S.hand[0])),palm];tg[X+'UpLeg']=[v('hp'+s,'kn'+s),vec(S.fem.fr)];tg[X+'Leg']=[v('kn'+s,'an'+s),vec(S.tib.fr)];
+    tg[X+'Hand']=[barG?v('el'+s,'wr'+s):vec(sub3(S.hand[1],S.hand[0])),palm];tg[X+'UpLeg']=[v('hp'+s,'kn'+s),vec(S.fem.fr)];tg[X+'Leg']=[v('kn'+s,'an'+s),vec(S.tib.fr)];
     tg[X+'Foot']=[fd.clone().multiplyScalar(Math.cos(M.footPitch)).sub(upp.clone().multiplyScalar(Math.sin(M.footPitch))),v('an'+s,'kn'+s)]});
   // od korzenia w dół: obrót = baza docelowa · (baza spoczynkowa)ᵀ · obrót spoczynkowy
   const cur={},key=b=>b.name.replace('mixamorig:','').replace('mixamorig','');
@@ -1788,7 +1817,9 @@ function v3dProps(M,D,st,G){
   const rod=(p,q,r,m)=>{const o=get('rod'+r,()=>new T.Mesh(new T.CylinderGeometry(1,1,1,14),m||steel));const a=W(p),b=W(q);o.scale.set(r,a.distanceTo(b),r);o.position.copy(a.add(b).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new V(0,1,0),W(q).sub(W(p)).normalize());o.castShadow=true};
   const disk=(c,r,h,m)=>{const o=get('disk',()=>new T.Mesh(new T.CylinderGeometry(1,1,1,36),m||pl));o.scale.set(r,h,r);o.position.copy(W(c));o.quaternion.setFromUnitVectors(new V(0,1,0),M.left);o.castShadow=true};
   D.pr.forEach(([k,j,o])=>{const JJ=/^wr/.test(j||'')?JA:J;
-    if(k==='bar'||k==='hbar'){const c=barAt(JJ,j,o),w=k==='bar'?BARW:22;rod(v3(c,[0,0,-w]),v3(c,[0,0,w]),k==='bar'?.014:.012);
+    if(k==='bar'||k==='hbar'){let c=barAt(JJ,j,o);const w=k==='bar'?BARW:22;
+      if(/^wr/.test(j||'')&&V3D.barOff&&!J._free)c=v3(c,[V3D.barOff[0],V3D.barOff[1],0]);
+      rod(v3(c,[0,0,-w]),v3(c,[0,0,w]),k==='bar'?.014:.012);
       if(k==='bar')[-1,1].forEach(s=>PLZ.forEach(z=>disk(v3(c,[0,0,s*z]),PLATE*sc,2.2*sc)));return}
     if(k==='db'||k==='db1'||k==='hex'){propGeom(k,JJ,D.a,D.name,st.f,D.key,j).forEach(q=>{if(q.pl){disk(q.pl,PLATE*sc,2.2*sc);return}
       if(q.r){const s=get('ball',()=>new T.Mesh(new T.SphereGeometry(1,20,14),MT.ball));s.scale.setScalar(q.r*sc);s.position.copy(W(q.p));s.castShadow=true;return}
