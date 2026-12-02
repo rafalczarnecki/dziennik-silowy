@@ -234,6 +234,8 @@ p.note{font-size:14px;color:var(--muted)}
 .v3d-cap{margin:8px 0 0;min-height:2.7em;font-size:15px;line-height:1.35}
 .v3d-ctl{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
 .v3d-ctl .chip{font-size:15px;padding:8px 12px}
+.v3d-ctl .ghost{padding:8px 12px}
+.v3d-ctl [data-v3d=mus][aria-pressed="false"],.v3d-ctl [data-v3d=arr][aria-pressed="false"],.v3d-ctl [data-v3d=ang][aria-pressed="false"]{opacity:.55;text-decoration:line-through}
 .v3d-note{font-size:13px;color:var(--muted);margin:6px 0 0}
 .v3d-leg{margin:6px 0 0}.v3d-leg[hidden]{display:none}
 body.v3d-open{overflow:hidden}
@@ -369,7 +371,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-12-02h';
+const VER='2026-12-02i';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1860,6 +1862,7 @@ function v3dApply(M,D,st){
   // biodra: środek stawów biodrowych w punkcie bioder z animacji
   const par=M.B.Hips.parent;M.root.updateMatrixWorld(true);
   const hp=wp(M.B.LeftUpLeg).add(wp(M.B.RightUpLeg)).multiplyScalar(.5),d=W(J.hp).sub(hp);M.B.Hips.position.copy(par.worldToLocal(wp(M.B.Hips).add(d)));M.root.updateMatrixWorld(true);
+  V3D.J=J;V3D.F=F;
 }
 // sprzęt: stałe elementy (ławki, drążki, bloczki) i ciężary w dłoniach
 const V3DCOL={steel:'#c9ced6',plate:'#20232a',frame:'#4a505c',pad:'#2b2f38',cable:'#9aa3b2'};
@@ -1908,7 +1911,7 @@ function v3dUI(){
   el.innerHTML=`<div class="v3d-top"><b id="v3d-t"></b><button class="ghost" data-v3d="close">Zamknij</button></div>
   <div class="v3d-st" id="v3d-st"><p class="v3d-load" id="v3d-load"></p></div><p class="v3d-cap" id="v3d-cap" aria-live="off"></p>
   <div class="v3d-ctl"><button class="chip" data-v3d="side">Z boku</button><button class="chip" data-v3d="front">Z przodu</button><button class="chip" data-v3d="34">Pod kątem</button><button class="chip" data-v3d="back">Z tyłu</button></div>
-  <div class="v3d-ctl"><button class="ghost" data-v3d="pause">Pauza</button><button class="ghost" data-v3d="slow" aria-pressed="false">Wolno 0,5×</button><button class="ghost" data-v3d="restart">Od początku</button><button class="ghost" data-v3d="mus" aria-pressed="true">Mięśnie</button></div>
+  <div class="v3d-ctl"><button class="ghost" data-v3d="pause">Pauza</button><button class="ghost" data-v3d="slow" aria-pressed="false">Wolno 0,5×</button><button class="ghost" data-v3d="restart">Od początku</button><button class="ghost" data-v3d="mus" aria-pressed="true">Mięśnie</button><button class="ghost" data-v3d="arr" aria-pressed="true">Strzałki</button><button class="ghost" data-v3d="ang" aria-pressed="true">Kąty</button></div>
   <p class="mleg v3d-leg" id="v3d-leg"><i style="background:var(--m-con)"></i>skraca się pod obciążeniem <i style="background:var(--m-ecc)"></i>wydłuża się pod obciążeniem <i style="background:var(--m-iso)"></i>napięty, stała długość</p>
   <p class="v3d-note">Przeciągnij, żeby obrócić, rozsuń dwoma palcami, żeby przybliżyć. Postać: X Bot (Mixamo).</p>`;
   document.body.appendChild(el);
@@ -1917,6 +1920,7 @@ function v3dUI(){
     if(k==='pause'){V3D.paused=!V3D.paused;b.textContent=V3D.paused?'Wznów':'Pauza';return}
     if(k==='slow'){V3D.speed=V3D.speed===1?.5:1;b.setAttribute('aria-pressed',V3D.speed!==1);return}
     if(k==='restart'){V3D.t=0;return}
+    if(k==='arr'||k==='ang'){V3D[k]=V3D[k]===false;b.setAttribute('aria-pressed',V3D[k]);try{S[k==='arr'?'v3dArr':'v3dAng']=V3D[k];save()}catch(e){}return}
     if(k==='mus'){V3D.mus=V3D.mus===false;b.setAttribute('aria-pressed',V3D.mus);document.getElementById('v3d-leg').hidden=!V3D.mus;try{S.v3dMus=V3D.mus;save()}catch(e){}return}
     v3dView(k)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&V3D.on)v3dClose()});
@@ -1925,7 +1929,7 @@ function v3dUI(){
 async function v3dOpen(name){
   const D=v3dData(name);if(!D)return toast('Brak animacji dla tego ćwiczenia');
   const el=v3dUI(),ld=document.getElementById('v3d-load'),cap=document.getElementById('v3d-cap');
-  document.getElementById('v3d-t').textContent=name;el.hidden=false;V3D.mus=S.v3dMus!==false;el.querySelector('[data-v3d=mus]').setAttribute('aria-pressed',V3D.mus);document.getElementById('v3d-leg').hidden=!V3D.mus;document.body.classList.add('v3d-open');V3D.on=true;V3D.t=0;V3D.paused=false;
+  document.getElementById('v3d-t').textContent=name;el.hidden=false;V3D.mus=S.v3dMus!==false;el.querySelector('[data-v3d=mus]').setAttribute('aria-pressed',V3D.mus);V3D.arr=S.v3dArr!==false;V3D.ang=S.v3dAng!==false;el.querySelector('[data-v3d=arr]').setAttribute('aria-pressed',V3D.arr);el.querySelector('[data-v3d=ang]').setAttribute('aria-pressed',V3D.ang);document.getElementById('v3d-leg').hidden=!V3D.mus;document.body.classList.add('v3d-open');V3D.on=true;V3D.t=0;V3D.paused=false;
   el.querySelector('[data-v3d=pause]').textContent='Pauza';cap.textContent='';ld.hidden=false;ld.textContent='Ładowanie widoku 3D…';
   try{await v3dLoad(p=>{ld.textContent='Ładowanie postaci 3D… '+p+'% (tylko za pierwszym razem)'})}
   catch(e){ld.textContent='Nie udało się wczytać widoku 3D. Sprawdź internet i spróbuj ponownie. ('+e.message+')';return}
@@ -1952,6 +1956,7 @@ function v3dStart(D){
   const bb=new T.Box3();D.SPL.forEach(s=>['hd','hp','wrL','wrR','anL','anR','toL','toR','knL','knR','shL','shR'].forEach(k=>bb.expandByPoint(v3dW(M,s.P[k],D.cx))));X.bg.traverse(o=>{if(o.isMesh)bb.expandByObject(o)});
   D.box=bb;D.size=bb.getSize(new T.Vector3());D.ctr=bb.getCenter(new T.Vector3());
   try{D.mus=v3dMusPlan(D)}catch(e){D.mus=null}if(M.mus)M.mus.cur={};
+  try{D.hint=v3dHintPlan(D);const H=v3dHintRig(X);v3dHintColors(H);v3dHintLines(M,D,H)}catch(e){D.hint=null}
   V3D.D=D;V3D.fit();v3dView(V3D.view,1);
   try{X.R.compile(X.S3,X.cam)}catch(e){}
   if(!V3D.raf){let last=performance.now(),n=0,acc=0;const loop=now=>{if(!V3D.on){V3D.raf=0;return}V3D.raf=requestAnimationFrame(loop);
@@ -1969,10 +1974,125 @@ function v3dView(v,inst){
   const tgt=D.ctr.clone();X.ctl.target.copy(tgt);X.ctl.minDistance=dist*.35;X.ctl.maxDistance=dist*2.2;
   const p=tgt.clone().add(dir.multiplyScalar(dist)).add(new T.Vector3(0,dist*.1,0));if(inst)X.cam.position.copy(p);else V3D.goal=p;
 }
+// ---------- wskazówki w 3D: strzałki (ustawienie, ruch, wskazówki „Sprawdź”), tor ruchu, kąty w stawach
+// strzałki z tekstu kroku, gdy animacja ich nie ma: łopatki, biodra w tył, broda, głowa
+function v3dKw(t){const o=[];t=(t||'').toLowerCase();
+  if(/łopatk/.test(t))o.push({k:'scap'});
+  if(/biodra (w tył|do tyłu)|cofa\w* biodr|cofnij biodr|biodra cofnij|biodra do pięt/.test(t))o.push({k:'hipback'});
+  if(/brod\w* (nad|ponad) drąż/.test(t))o.push({k:'chinup'});
+  else if(/nie zadzier|nie odchyl\w* głow|brod\w*.{0,20}(opuść|schowaj|do szyi|do klatki|w dół|podwiń)|(opuść|schowaj|podwiń)\w* brod/.test(t))o.push({k:'chin'});
+  else if(/(głow\w*|wzrok\w*) (w tył|do tyłu)|odchyl\w* głow|zadzier/.test(t))o.push({k:'headback'});
+  return o}
+// punkt w ruchu (postęp f 0..1, bez ustawiania): pozycje z łańcucha animacji
+function v3dAtF(D,f){const L=D.SPL,i0=L.findIndex(x=>x.f>0)-1,M=L.slice(Math.max(0,i0));let k=0;while(k<M.length-2&&M[k+1].f<=f)k++;
+  const A=M[k].P,B=M[k+1].P,w=Math.max(0,Math.min(1,(f-M[k].f)/((M[k+1].f-M[k].f)||1))),J={};Object.keys(A).forEach(n=>{const p=A[n],q=B[n];J[n]=Array.isArray(p)&&p.length===3&&Array.isArray(q)?p.map((x,i)=>x+(q[i]-x)*w):p});return J}
+function v3dHintPlan(D){
+  const a=D.a,TL=D.TL,H=[];
+  (a.su||[]).forEach(([t,list],i)=>{const w=[[TL.steps[i][0],TL.setEnd]];arrowsOf(list).forEach(ar=>H.push({k:'ar',ar,w}));v3dKw(t).forEach(x=>H.push(Object.assign({w},x)))});
+  (a.mv||[]).forEach(([lab,t,list,pj],pi)=>{const w=pi?TL.p2:TL.p1;arrowsOf(list).forEach(ar=>H.push({k:'ar',ar,w}));v3dKw(lab+' '+t).forEach(x=>H.push(Object.assign({w},x)));
+    if(pj){const [j,o]=Array.isArray(pj)?pj:[pj,[0,0,0]];H.push({k:'path',j,o,ph:pi,w})}});
+  TL.cues.forEach(w=>{const c=a.cue[w.i];H.push({k:'cue',c,w:[[w.s,w.e]]});v3dKw(c.t).forEach(x=>H.push(Object.assign({w:[[w.s,w.e]]},x)))});
+  const bar=D.pr.find(x=>x[0]==='bar'||x[0]==='hbar');if(bar)H.push({k:'barpath',bar,w:[[TL.setEnd,TL.retStart]]});
+  // kąty: stawy, których kąt w ruchu zmienia się najbardziej (najwyżej 3), tułów przy ruchu w biodrze, głowa gdy jest o niej mowa
+  const [A,B]=animPoses(D.key),ang=(J,a,v,b)=>{const p=nrm3(sub3(J[a],J[v])),q=nrm3(sub3(J[b],J[v]));return Math.acos(Math.max(-1,Math.min(1,dot3(p,q))))*180/Math.PI};
+  const cand=[['knee','hpL','knL','anL'],['hip','shL','hpL','knL'],['elbow','shL','elL','wrL']].map(([n,x,v,y])=>({n,d:Math.abs(ang(B,x,v,y)-ang(A,x,v,y))})).filter(x=>x.d>15).sort((x,y)=>y.d-x.d).slice(0,3).map(x=>x.n);
+  const lean=J=>Math.acos(Math.max(-1,Math.min(1,nrm3(sub3(J.sh,J.hp))[1])))*180/Math.PI;
+  if(cand.includes('hip')&&(Math.max(lean(A),lean(B))>15))cand.unshift('trunk');
+  if(H.some(h=>/chin|head/.test(h.k)))cand.push('head');
+  return {H,ang:cand};
+}
+const V3DLAB={trunk:'tułów od pionu',hip:'biodro',knee:'kolano',elbow:'łokieć',head:'głowa'};
+function v3dHintRig(X){
+  if(X.hint)return X.hint;const T=THREE,g=new T.Group();g.renderOrder=5;X.S3.add(g);
+  const mk=c=>new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.95});
+  const H={g,arrows:[],rings:[],segs:[],labels:[],arcs:[],lines:new T.Group(),mat:{done:mk('#1F4FB8'),cue:mk('#E07800'),seg:new T.MeshBasicMaterial({color:'#E07800',transparent:true,opacity:.35,depthTest:false})}};
+  g.add(H.lines);X.hint=H;return H;
+}
+function v3dHintColors(H){const cs=getComputedStyle(document.body);H.mat.done.color.set(cs.getPropertyValue('--done').trim()||'#1F4FB8');H.mat.cue.color.set(cs.getPropertyValue('--cue').trim()||'#B85C00');H.mat.seg.color.set(cs.getPropertyValue('--cue').trim()||'#B85C00')}
+// strzałka: trzon i grot, zawsze widoczna (rysowana na wierzchu)
+function v3dArrow(H,i,from,to,mat,r=.011){const T=THREE;let o=H.arrows[i];
+  if(!o){o=new T.Group();const s=new T.Mesh(new T.CylinderGeometry(1,1,1,10),mat),c=new T.Mesh(new T.ConeGeometry(1,1,14),mat);s.renderOrder=c.renderOrder=6;o.add(s,c);o.userData={s,c};H.arrows[i]=o;H.g.add(o)}
+  const d=to.clone().sub(from),L=d.length();if(L<1e-4){o.visible=false;return}o.visible=true;const u=d.clone().divideScalar(L),hl=Math.min(L*.45,.055),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),u);
+  o.userData.s.material=o.userData.c.material=mat;
+  o.userData.s.scale.set(r,L-hl,r);o.userData.s.position.copy(from.clone().add(u.clone().multiplyScalar((L-hl)/2)));o.userData.s.quaternion.copy(q);
+  o.userData.c.scale.set(r*2.8,hl,r*2.8);o.userData.c.position.copy(from.clone().add(u.clone().multiplyScalar(L-hl/2)));o.userData.c.quaternion.copy(q)}
+// napis: liczba lub krótki tekst na tle (sprite)
+function v3dLabel(H,i,pos,txt,cam){const T=THREE;let o=H.labels[i];
+  if(!o){const cv=document.createElement('canvas');cv.width=512;cv.height=80;const tx=new T.CanvasTexture(cv);o=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));o.renderOrder=7;o.userData={cv,tx,t:''};H.labels[i]=o;H.g.add(o)}
+  o.visible=true;o.position.copy(pos);
+  if(o.userData.t!==txt){const c=o.userData.cv,x=c.getContext('2d');x.clearRect(0,0,512,80);x.font='700 40px system-ui,sans-serif';const w=Math.min(508,x.measureText(txt).width+32);
+    x.fillStyle='rgba(20,24,30,.85)';x.beginPath();x.roundRect?x.roundRect((512-w)/2,6,w,68,20):x.rect((512-w)/2,6,w,68);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,41);o.userData.tx.needsUpdate=true;o.userData.t=txt;o.userData.w=w/512}
+  const d=cam.position.distanceTo(pos),k=V3D.r&&V3D.r.cam.aspect<1?1.35:1;o.scale.set(.16*d*k,.025*d*k,1)}
+// łuk kąta: linia w płaszczyźnie dwóch odcinków
+function v3dArc(H,i,c,u1,u2,r,mat){const T=THREE,N=24;let o=H.arcs[i];
+  if(!o){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array((N+1)*3),3));o=new T.Line(g,new T.LineBasicMaterial({color:'#ffffff',depthTest:false,transparent:true}));o.renderOrder=7;H.arcs[i]=o;H.g.add(o)}
+  o.visible=true;o.material.color.copy(mat.color);const p=o.geometry.attributes.position,q=new T.Quaternion().setFromUnitVectors(u1,u2),w=new T.Quaternion();
+  for(let k=0;k<=N;k++){w.identity().slerp(q,k/N);const v=u1.clone().applyQuaternion(w).multiplyScalar(r).add(c);p.setXYZ(k,v.x,v.y,v.z)}p.needsUpdate=true}
+// tory ruchu (linie przerywane) dla ćwiczenia: raz przy otwarciu
+function v3dHintLines(M,D,H){
+  const T=THREE;H.lines.clear();H.paths=[];const W=p=>v3dW(M,p,D.cx);
+  D.hint.H.forEach(h=>{if(h.k!=='path'&&h.k!=='barpath')return;const pts=[];
+    for(let i=0;i<=24;i++){const J=v3dAtF(D,i/24),p=h.k==='path'?v3(J[h.j]||J.hp,h.o):barAt(J,h.bar[1],h.bar[2]);pts.push(W(p))}
+    const len=pts.slice(1).reduce((s,p,i)=>s+p.distanceTo(pts[i]),0);if(len<.06)return;
+    if(h.k==='path'&&h.ph)pts.reverse();
+    const g=new T.BufferGeometry().setFromPoints(pts),l=new T.Line(g,new T.LineDashedMaterial({color:h.k==='path'?H.mat.done.color:H.mat.cue.color,dashSize:.03,gapSize:.02,depthTest:false,transparent:true}));
+    l.computeLineDistances();l.renderOrder=6;l.visible=false;H.lines.add(l);H.paths.push({h,l,end:pts[pts.length-1],dir:pts[pts.length-1].clone().sub(pts[pts.length-3]).normalize()})});
+}
+function v3dHintFrame(M,D,t){
+  const X=V3D.r,H=v3dHintRig(X),J=V3D.J,F=V3D.F,T=THREE,V=T.Vector3;if(!J||!F||!D.hint)return;
+  const on=V3D.arr!==false,ango=V3D.ang!==false,W=p=>v3dW(M,p,D.cx),vec=x=>M.fwd.clone().multiplyScalar(x[0]).add(new V(0,x[1],0)).add(M.left.clone().multiplyScalar(x[2]));
+  const inW=w=>w.some(([s,e])=>t>=s&&t<=e);let na=0,nl=0,nr=0,ns=0,nc=0;
+  H.arrows.forEach(o=>o.visible=false);H.labels.forEach(o=>o.visible=false);H.arcs.forEach(o=>o.visible=false);H.rings.forEach(o=>o.visible=false);H.segs.forEach(o=>o.visible=false);
+  (H.paths||[]).forEach(p=>{p.l.visible=on&&inW(p.h.w)});
+  if(on)(H.paths||[]).forEach(p=>{if(p.l.visible)v3dArrow(H,na++,p.end.clone().sub(p.dir.clone().multiplyScalar(.05)),p.end.clone(),p.h.k==='path'?H.mat.done:H.mat.cue,.005)});
+  const sideOf=k=>/L$/.test(k)?[k,k.replace(/L$/,'R')]:[k];
+  if(on)D.hint.H.forEach(h=>{if(!inW(h.w))return;
+    if(h.k==='ar'){const ar=h.ar,P=J[ar.j];if(!P)return;const p=v3(P,ar.b?bodyVec(J,ar.o,D.a.sup):ar.o),d=ar.b?bodyVec(J,ar.d,D.a.sup):ar.d;if(len3(d)<1.5)return;v3dArrow(H,na++,W(p),W(v3(p,d)),H.mat.done);return}
+    if(h.k==='cue'){const c=h.c,ks=c.j?(c.m===0?[c.j]:sideOf(c.j)):[];
+      ks.forEach(k=>{if(!J[k])return;let o=H.rings[nr];if(!o){o=new T.Mesh(new T.TorusGeometry(1,.12,8,28),H.mat.cue);o.renderOrder=6;H.rings[nr]=o;H.g.add(o)}nr++;
+        o.visible=true;o.position.copy(W(v3(J[k],c.o||[0,0,0])));o.scale.setScalar(.055);o.quaternion.copy(X.cam.quaternion);
+        if(c.d)v3dArrow(H,na++,W(J[k]),W(v3(J[k],c.d)),H.mat.cue)});
+      (c.hl||[]).forEach(([a,b])=>sideOf(a).forEach((k,si)=>{const k2=si?b.replace(/L$/,'R'):b;if(!J[k]||!J[k2])return;let o=H.segs[ns];
+        if(!o){o=new T.Mesh(new T.CylinderGeometry(1,1,1,12),H.mat.seg);o.renderOrder=5;H.segs[ns]=o;H.g.add(o)}ns++;const p=W(J[k]),q=W(J[k2]),d=q.clone().sub(p);
+        o.visible=true;o.scale.set(.035,d.length(),.035);o.position.copy(p.add(q).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize())}));
+      return}
+    const u=vec(F.u).normalize(),f=vec(F.f).normalize(),zt=vec(F.zt).normalize();
+    if(h.k==='scap'){[['L',1],['R',-1]].forEach(([s,sg])=>{const S=F.side[s].scap,c=W(mid3(S.SP,S.IA)).add(f.clone().multiplyScalar(-.035)),d=zt.clone().multiplyScalar(-sg*.75).add(u.clone().multiplyScalar(-.65)).normalize().multiplyScalar(.11);v3dArrow(H,na++,c,c.clone().add(d),H.mat.done)});
+      v3dLabel(H,nl++,W(F.T(23,-6,0)).add(u.clone().multiplyScalar(.05)),'łopatki: do środka i w dół',X.cam);return}
+    if(h.k==='hipback'){const hp=W(J.hp),hf=new V().crossVectors(W(J.hpL).sub(W(J.hpR)),new V(0,1,0));if(hf.lengthSq()<1e-6)return;hf.normalize();const s=hp.clone().sub(hf.clone().multiplyScalar(.13));v3dArrow(H,na++,s,s.clone().sub(hf.clone().multiplyScalar(.14)),H.mat.done);
+      v3dLabel(H,nl++,s.clone().sub(hf.clone().multiplyScalar(.1)).add(new V(0,.09,0)),'biodra w tył',X.cam);return}
+    const hu=vec(F.segs[3].d).normalize(),hfw=vec(F.segs[3].f).normalize(),hd=W(J.hd);
+    if(h.k==='chin'){const c=hd.clone().add(hfw.clone().multiplyScalar(.09)).sub(hu.clone().multiplyScalar(.06));v3dArrow(H,na++,c,c.clone().add(hfw.clone().multiplyScalar(-.08)).add(hu.clone().multiplyScalar(-.04)),H.mat.done);v3dLabel(H,nl++,c.clone().add(hfw.clone().multiplyScalar(.07)),'broda lekko w dół',X.cam);return}
+    if(h.k==='chinup'){const c=hd.clone().add(hfw.clone().multiplyScalar(.09)).sub(hu.clone().multiplyScalar(.05));v3dArrow(H,na++,c,c.clone().add(new V(0,.12,0)),H.mat.done);v3dLabel(H,nl++,c.clone().add(hfw.clone().multiplyScalar(.08)),'broda nad drążek',X.cam);return}
+    if(h.k==='headback'){const c=hd.clone().add(hu.clone().multiplyScalar(.1)).add(hfw.clone().multiplyScalar(.06));v3dArrow(H,na++,c,c.clone().add(hfw.clone().multiplyScalar(-.1)).add(hu.clone().multiplyScalar(.02)),H.mat.done);v3dLabel(H,nl++,c.clone().add(hu.clone().multiplyScalar(.07)),'głowa w tył',X.cam);return}
+  });
+  // kąty po stronie bliższej oglądającemu
+  if(ango&&t>=D.TL.setEnd-.4){const cp=X.cam.position,s=W(J.shL).distanceTo(cp)<W(J.shR).distanceTo(cp)?'L':'R',j=k=>J[k.replace(/L$/,s)];
+    const deg=(a,b)=>Math.round(a.angleTo(b)*180/Math.PI),R=.075;
+    D.hint.ang.forEach(n=>{let c,u1,u2,val,txt;
+      if(n==='knee'){c=W(j('knL'));u1=W(j('hpL')).sub(c).normalize();u2=W(j('anL')).sub(c).normalize()}
+      if(n==='hip'){c=W(j('hpL'));u1=W(J.sh).sub(W(J.hp)).normalize();u2=W(j('knL')).sub(c).normalize()}
+      if(n==='elbow'){c=W(j('elL'));u1=W(j('shL')).sub(c).normalize();u2=W(j('wrL')).sub(c).normalize()}
+      if(n==='trunk'){c=W(J.hp);u1=new V(0,1,0);u2=W(J.sh).sub(c).normalize()}
+      if(n==='head'){c=W(J.sh);u1=vec(F.segs[2].d).normalize();u2=vec(F.segs[3].d).normalize();const a=deg(u1,u2),back=u2.dot(vec(F.segs[2].f))<u1.dot(vec(F.segs[2].f));
+        txt=a<5?'głowa: neutralnie':back?`głowa w tył ${a}°`:`broda w dół ${a}°`}
+      if(!c)return;val=deg(u1,u2);v3dArc(H,nc++,c,u1,u2,R,n==='trunk'||n==='head'?H.mat.cue:H.mat.done);
+      const bis=u1.clone().add(u2);if(bis.lengthSq()<1e-6)bis.copy(u1);bis.normalize();v3dLabel(H,nl++,c.clone().add(bis.multiplyScalar(R+.09)),txt||`${V3DLAB[n]} ${val}°`,X.cam)})}
+  v3dDeclutter(H.labels.filter(o=>o.visible),X.cam);
+}
+// napisy nie mogą na siebie nachodzić: rozsuwamy je w pionie ekranu
+function v3dDeclutter(L,cam){if(L.length<2)return;const T=THREE,cu=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion);
+  const R=L.map(o=>{const c=o.position.clone().project(cam),hwW=o.scale.x*(o.userData.w||1)/2,hhW=o.scale.y*.44,
+    up=o.position.clone().add(cu.clone().multiplyScalar(hhW)).project(cam),hh=Math.abs(up.y-c.y)||1e-3,hw=hh*hwW/hhW*cam.aspect**0;
+    const rt=o.position.clone().add(new T.Vector3(1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(hwW)).project(cam);
+    return{o,x:c.x,y:c.y,y0:c.y,hw:Math.abs(rt.x-c.x),hh,k:hhW/hh}}).sort((p,q)=>q.y-p.y);
+  for(let it=0;it<4;it++){let mv=false;for(let i=1;i<R.length;i++)for(let j=0;j<i;j++){const a=R[j],b=R[i];
+    if(Math.abs(a.x-b.x)<a.hw+b.hw&&Math.abs(a.y-b.y)<a.hh+b.hh){b.y=a.y-(a.hh+b.hh)*1.06;mv=true}}if(!mv)break;R.sort((p,q)=>q.y-p.y)}
+  R.forEach(r=>{if(r.y!==r.y0)r.o.position.add(cu.clone().multiplyScalar((r.y-r.y0)*r.k))})}
 function v3dFrame(dt){
   const X=V3D.r,D=V3D.D,M=V3D.model;if(!X||!D)return;
   if(!V3D.paused)V3D.t+=dt*V3D.speed;const t=V3D.t%D.T,st=v3dPose(D,t);
-  v3dApply(M,D,st);v3dProps(M,D,st,X.props);v3dMusPaint(M,D,t,dt);
+  v3dApply(M,D,st);v3dProps(M,D,st,X.props);v3dMusPaint(M,D,t,dt);v3dHintFrame(M,D,t);
   // z boku talerze zasłaniają ciało: półprzezroczyste
   const pm=X.props.userData.pm;if(pm){const vd=X.cam.position.clone().sub(X.ctl.target).setY(0).normalize(),sd=Math.abs(vd.dot(M.left)),op=sd>.8?.28:sd>.6?.28+(.8-sd)/.2*.72:1;pm.opacity=op;pm.depthWrite=op>.99}
   let c=null;D.caps.forEach(x=>{if(t>=x.s&&t<=x.e&&(!c||x.p>c.p))c=x});const cap=document.getElementById('v3d-cap'),txt=c?c.h+': '+c.t:'';

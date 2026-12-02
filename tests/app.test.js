@@ -445,6 +445,18 @@ test('Widok 3D: mięśnie — rodzaj pracy grup jak w trybie Anatomia',async()=>
   eq(A.errs,[]);
 });
 
+test('Widok 3D: strzałki i kąty — łopatki, biodra, broda, tory ruchu',async()=>{
+  const A=app(base());await wait(50);const P=n=>A.w.v3dHintPlan(A.w.v3dData(n)),ks=p=>p.H.map(h=>h.k);
+  eq([A.w.v3dKw('Ściągnij łopatki'),A.w.v3dKw('cofaj biodra'),A.w.v3dKw('broda nad drążek'),A.w.v3dKw('nie zadzieraj głowy')].map(k=>k.map(x=>x.k).join()),['scap','hipback','chinup','chin'],'słowa kluczowe');
+  const dl=P('Martwy ciąg klasyczny'),pu=P('Podciąganie nachwytem'),sq=P('Przysiad z pauzą');
+  ok(ks(dl).includes('scap')&&ks(dl).includes('hipback')&&ks(dl).includes('barpath'),'martwy ciąg: łopatki, biodra, tor sztangi '+ks(dl));
+  ok(dl.ang.includes('hip')&&dl.ang.includes('trunk'),'martwy ciąg: kąt biodra i tułowia '+dl.ang);
+  ok(ks(pu).includes('chinup')&&pu.ang.includes('elbow'),'podciąganie: broda, łokieć '+ks(pu)+' '+pu.ang);
+  ok(sq.ang.includes('knee')&&ks(sq).includes('path'),'przysiad: kolano, tor ruchu');
+  dl.H.forEach(h=>ok(Array.isArray(h.w)&&h.w.length,'okno czasu '+h.k));
+  eq(A.errs,[]);
+});
+
 (async()=>{
   const only=process.argv[2];
   for(const [n,f] of tests){if(only&&!n.includes(only))continue;
