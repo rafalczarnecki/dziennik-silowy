@@ -236,6 +236,7 @@ p.note{font-size:14px;color:var(--muted)}
 .v3d-ctl .chip{font-size:15px;padding:8px 12px}
 .v3d-note{font-size:13px;color:var(--muted);margin:6px 0 0}
 body.v3d-open{overflow:hidden}
+body.v3d-open>*:not(.v3d){visibility:hidden} /* strona pod widokiem 3D nie jest rysowana */
 </style>
 </head>
 <body>
@@ -367,7 +368,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-12-02c';
+const VER='2026-12-02d';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1785,16 +1786,17 @@ function v3dProps(M,D,st,G){
   if(!G.userData.made){G.userData.made=1;G.userData.items=[]}
   const it=G.userData.items;let n=0;
   const get=(kind,mk)=>{let o=it[n];if(!o||o.userData.kind!==kind){o=mk();o.userData.kind=kind;if(it[n])G.remove(it[n]);it[n]=o;G.add(o)}n++;return o};
-  const steel=new T.MeshStandardMaterial({color:V3DCOL.steel,metalness:.8,roughness:.3}),pl=G.userData.pm||(G.userData.pm=new T.MeshStandardMaterial({color:V3DCOL.plate,roughness:.6,transparent:true}));
+  const MT=V3D.mt||(V3D.mt={steel:new T.MeshStandardMaterial({color:V3DCOL.steel,metalness:.8,roughness:.3}),cable:new T.MeshStandardMaterial({color:V3DCOL.cable}),ball:new T.MeshStandardMaterial({color:'#2a2e36',roughness:.5})});
+  const steel=MT.steel,pl=G.userData.pm||(G.userData.pm=new T.MeshStandardMaterial({color:V3DCOL.plate,roughness:.6,transparent:true}));
   const rod=(p,q,r,m)=>{const o=get('rod'+r,()=>new T.Mesh(new T.CylinderGeometry(1,1,1,14),m||steel));const a=W(p),b=W(q);o.scale.set(r,a.distanceTo(b),r);o.position.copy(a.add(b).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new V(0,1,0),W(q).sub(W(p)).normalize());o.castShadow=true};
   const disk=(c,r,h,m)=>{const o=get('disk',()=>new T.Mesh(new T.CylinderGeometry(1,1,1,36),m||pl));o.scale.set(r,h,r);o.position.copy(W(c));o.quaternion.setFromUnitVectors(new V(0,1,0),M.left);o.castShadow=true};
   D.pr.forEach(([k,j,o])=>{const JJ=/^wr/.test(j||'')?JA:J;
     if(k==='bar'||k==='hbar'){const c=barAt(JJ,j,o),w=k==='bar'?BARW:22;rod(v3(c,[0,0,-w]),v3(c,[0,0,w]),k==='bar'?.014:.012);
       if(k==='bar')[-1,1].forEach(s=>PLZ.forEach(z=>disk(v3(c,[0,0,s*z]),PLATE*sc,2.2*sc)));return}
     if(k==='db'||k==='db1'||k==='hex'){propGeom(k,JJ,D.a,D.name,st.f,D.key,j).forEach(q=>{if(q.pl){disk(q.pl,PLATE*sc,2.2*sc);return}
-      if(q.r){const s=get('ball',()=>new T.Mesh(new T.SphereGeometry(1,20,14),new T.MeshStandardMaterial({color:'#2a2e36',roughness:.5})));s.scale.setScalar(q.r*sc);s.position.copy(W(q.p));s.castShadow=true;return}
+      if(q.r){const s=get('ball',()=>new T.Mesh(new T.SphereGeometry(1,20,14),MT.ball));s.scale.setScalar(q.r*sc);s.position.copy(W(q.p));s.castShadow=true;return}
       rod(q.p,q.q,Math.max(.012,q.w*sc*.5))});return}
-    if(k==='cable'){const c=[o[0],o[1],o[2]||0],h=JJ[j]||mid3(JJ.wrL,JJ.wrR);rod(c,h,.004,new T.MeshStandardMaterial({color:V3DCOL.cable}));return}
+    if(k==='cable'){const c=[o[0],o[1],o[2]||0],h=JJ[j]||mid3(JJ.wrL,JJ.wrR);rod(c,h,.004,MT.cable);return}
     if(k==='lm'){const c=[o[0],o[1],o[2]||0],e=v3(JJ[j],sub3(JJ[j],c),.18);rod(c,e,.022);return}
     if(k==='wheel'){disk(barAt(JJ,'wr',[0,0]),5*sc,3*sc);rod(v3(barAt(JJ,'wr',[0,0]),[0,0,-7]),v3(barAt(JJ,'wr',[0,0]),[0,0,7]),.012);return}
   });
@@ -1829,7 +1831,7 @@ async function v3dOpen(name){
 }
 function v3dStart(D){
   const T=THREE,M=V3D.model,st=document.getElementById('v3d-st');
-  if(!V3D.r){const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;
+  if(!V3D.r){const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(1.5,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.outputEncoding=T.sRGBEncoding;
     const S3=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.05,60),ctl=new T.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.495;
     S3.add(new T.HemisphereLight('#e6ebf2','#3a3d44',.8));const sun=new T.DirectionalLight('#ffffff',1.1);sun.position.set(2.2,4.5,2.6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
     Object.assign(sun.shadow.camera,{left:-2.5,right:2.5,top:2.5,bottom:-1.5,near:.5,far:14});S3.add(sun);const rim=new T.DirectionalLight('#9fb4ff',.3);rim.position.set(-3,2,-3);S3.add(rim);
@@ -1848,7 +1850,13 @@ function v3dStart(D){
   const bb=new T.Box3();D.SPL.forEach(s=>['hd','hp','wrL','wrR','anL','anR','toL','toR','knL','knR','shL','shR'].forEach(k=>bb.expandByPoint(v3dW(M,s.P[k],D.cx))));X.bg.traverse(o=>{if(o.isMesh)bb.expandByObject(o)});
   D.box=bb;D.size=bb.getSize(new T.Vector3());D.ctr=bb.getCenter(new T.Vector3());
   V3D.D=D;V3D.fit();v3dView(V3D.view,1);
-  if(!V3D.raf){let last=performance.now();const loop=now=>{if(!V3D.on){V3D.raf=0;return}V3D.raf=requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;v3dFrame(dt)};V3D.raf=requestAnimationFrame(loop)}
+  try{X.R.compile(X.S3,X.cam)}catch(e){}
+  if(!V3D.raf){let last=performance.now(),n=0,acc=0;const loop=now=>{if(!V3D.on){V3D.raf=0;return}V3D.raf=requestAnimationFrame(loop);
+    if(now-last<15)return; // ekrany 90/120 Hz: rysujemy co drugą klatkę
+    const dt=Math.min(.1,(now-last)/1000);last=now;v3dFrame(dt);
+    // jakość: gdy średnio poniżej ~45 klatek/s, najpierw mniejsza rozdzielczość, potem bez cieni
+    if(++n>30){acc+=dt;if(n%60===0){const avg=acc/60;acc=0;const R=V3D.r.R;if(avg>.022){if(R.getPixelRatio()>1){R.setPixelRatio(1);V3D.fit()}else if(R.shadowMap.enabled){R.shadowMap.enabled=false;V3D.r.S3.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}}}};
+    V3D.raf=requestAnimationFrame(loop)}
 }
 function v3dView(v,inst){
   V3D.view=v;const el=document.getElementById('v3d');if(el)el.querySelectorAll('.v3d-ctl .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v3d===v));
@@ -1878,6 +1886,7 @@ function animMount(box){
   d.svg=svg;d.last=-1;return d;
 }
 function animTick(){
+  if(typeof V3D!=='undefined'&&V3D.on){requestAnimationFrame(animTick);return}
   document.querySelectorAll('.manim[data-a3]').forEach(box=>{
     const d=box._a3||(box._a3=animMount(box)); if(!d||!d.svg.getCurrentTime)return;
     const c=animF(d,d.svg.getCurrentTime()), P=d.cps; let k=0; while(k<d.K-1&&P[k+1]<=c)k++; const w=Math.max(0,Math.min(1,(c-P[k])/((P[k+1]-P[k])||1))), kf=k+w;
