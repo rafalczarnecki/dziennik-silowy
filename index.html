@@ -13,7 +13,7 @@
 <style>
 :root{
   --bg:#E6EAEE; --surface:#FFFFFF; --ink:#15202B; --muted:#5B6875; --line:#CDD3DA;
-  --accent:#C8102E; --accent-ink:#FFFFFF; --done:#1F4FB8; --done-soft:#E3EAFB; --cue:#B85C00; --cue-soft:#FFE7C2; --cue-ink:#3A2000; --field:#F2F4F6; --bone:#D8CFC0; --m-con:#D4213D; --m-ecc:#F2892B; --m-iso:#7A1F3D; --m-rest:#E9D3CB; --m-edge:rgba(80,30,30,.35); --skin:#E9C9B8; --tendon:#F4EEE2; --eye-grid:rgba(60,70,80,.28); --eye-wall1:#DDE3E9; --eye-wall2:#C9D1D9; --eye-floor1:#B9B2A8; --eye-floor2:#8F877C;
+  --accent:#C8102E; --accent-ink:#FFFFFF; --done:#1F4FB8; --done-soft:#E3EAFB; --cue:#B85C00; --cue-soft:#FFE7C2; --cue-ink:#3A2000; --field:#F2F4F6; --bone:#D8CFC0; --m-con:#D7192F; --m-ecc:#F5A300; --m-iso:#7B3FBF; --m-rest:#E9D3CB; --m-edge:rgba(80,30,30,.35); --skin:#E9C9B8; --tendon:#F4EEE2; --eye-grid:rgba(60,70,80,.28); --eye-wall1:#DDE3E9; --eye-wall2:#C9D1D9; --eye-floor1:#B9B2A8; --eye-floor2:#8F877C;
   --musc2:#F0A0AA; --body2:#9AA3AD;
   --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -24,12 +24,12 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#1A2027; --surface:#232B34; --ink:#E8EDF2; --muted:#9AA6B2; --line:#36414D;
-    --accent:#FF4058; --accent-ink:#1A2027; --done:#7FA2FF; --done-soft:#26324A; --cue:#FFB648; --cue-soft:#4A3414; --cue-ink:#FFE9C7; --field:#2C3540; --bone:#E2DACB; --m-con:#F0364F; --m-ecc:#FF9A3D; --m-iso:#9C2A52; --m-rest:#E3C9C0; --m-edge:rgba(70,25,25,.45); --skin:#D9B8A8; --tendon:#F4EEE2; --eye-grid:rgba(255,255,255,.14); --eye-wall1:#1E252D; --eye-wall2:#2A333D; --eye-floor1:#3A3530; --eye-floor2:#24211E;
+    --accent:#FF4058; --accent-ink:#1A2027; --done:#7FA2FF; --done-soft:#26324A; --cue:#FFB648; --cue-soft:#4A3414; --cue-ink:#FFE9C7; --field:#2C3540; --bone:#E2DACB; --m-con:#FF3B55; --m-ecc:#FFB627; --m-iso:#A274E8; --m-rest:#E3C9C0; --m-edge:rgba(70,25,25,.45); --skin:#D9B8A8; --tendon:#F4EEE2; --eye-grid:rgba(255,255,255,.14); --eye-wall1:#1E252D; --eye-wall2:#2A333D; --eye-floor1:#3A3530; --eye-floor2:#24211E;
    --musc2:#8A3A48; --body2:#6B7785;}
 }
 :root[data-theme="dark"]{
   --bg:#1A2027; --surface:#232B34; --ink:#E8EDF2; --muted:#9AA6B2; --line:#36414D;
-  --accent:#FF4058; --accent-ink:#1A2027; --done:#7FA2FF; --done-soft:#26324A; --cue:#FFB648; --cue-soft:#4A3414; --cue-ink:#FFE9C7; --field:#2C3540; --bone:#E2DACB; --m-con:#F0364F; --m-ecc:#FF9A3D; --m-iso:#9C2A52; --m-rest:#E3C9C0; --m-edge:rgba(70,25,25,.45); --skin:#D9B8A8; --tendon:#F4EEE2; --eye-grid:rgba(255,255,255,.14); --eye-wall1:#1E252D; --eye-wall2:#2A333D; --eye-floor1:#3A3530; --eye-floor2:#24211E;
+  --accent:#FF4058; --accent-ink:#1A2027; --done:#7FA2FF; --done-soft:#26324A; --cue:#FFB648; --cue-soft:#4A3414; --cue-ink:#FFE9C7; --field:#2C3540; --bone:#E2DACB; --m-con:#FF3B55; --m-ecc:#FFB627; --m-iso:#A274E8; --m-rest:#E3C9C0; --m-edge:rgba(70,25,25,.45); --skin:#D9B8A8; --tendon:#F4EEE2; --eye-grid:rgba(255,255,255,.14); --eye-wall1:#1E252D; --eye-wall2:#2A333D; --eye-floor1:#3A3530; --eye-floor2:#24211E;
  --musc2:#8A3A48; --body2:#6B7785;}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -369,7 +369,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-12-02g';
+const VER='2026-12-02h';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1802,9 +1802,9 @@ function v3dMusAt(D,m,t){const P=D.mus&&D.mus[m];if(!P)return 'rest';const TL=D.
   if(t>=TL.retStart)st='rest';return st}
 function v3dMusPaint(M,D,t,dt){
   const R=M.mus;if(!R)return;const T=THREE,on=V3D.mus!==false,base=new T.Color(V3DBASE);let dirty=false;
-  const cs=getComputedStyle(document.body),C={con:new T.Color(cs.getPropertyValue('--m-con').trim()||'#D4213D'),ecc:new T.Color(cs.getPropertyValue('--m-ecc').trim()||'#F2892B'),iso:new T.Color(cs.getPropertyValue('--m-iso').trim()||'#7A1F3D')};
+  const cs=getComputedStyle(document.body),cc=(v,d)=>new T.Color(cs.getPropertyValue(v).trim()||d).convertSRGBToLinear(),C={con:cc('--m-con','#D7192F'),ecc:cc('--m-ecc','#F5A300'),iso:cc('--m-iso','#7B3FBF')};
   Object.entries(R.grp).forEach(([m,idx])=>{
-    const st=on?v3dMusAt(D,m,t):'rest',P=D.mus&&D.mus[m],k=st==='rest'||!P?0:P.wk===1?.95:P.wk===2?.7:P.wk===3?.5:.8;
+    const st=on?v3dMusAt(D,m,t):'rest',P=D.mus&&D.mus[m],k=st==='rest'||!P?0:P.wk===1?1:P.wk===2?.8:P.wk===3?.6:.85;
     const tg=st==='rest'?base.clone():base.clone().lerp(C[st],k),cur=R.cur[m]||(R.cur[m]=base.clone());
     if(cur.equals(tg))return;cur.lerp(tg,Math.min(1,dt*12+.02));if(Math.abs(cur.r-tg.r)+Math.abs(cur.g-tg.g)+Math.abs(cur.b-tg.b)<.01)cur.copy(tg);
     for(let j=0;j<idx.length;j++){const o=idx[j]*3;R.col[o]=cur.r;R.col[o+1]=cur.g;R.col[o+2]=cur.b}dirty=true});

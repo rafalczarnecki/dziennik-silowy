@@ -1,5 +1,5 @@
 // Offline: aplikacja zapisana w telefonie. Przy każdym otwarciu z internetem pobiera najnowszą wersję.
-const C='dziennik-2026-12-02g';
+const C='dziennik-2026-12-02h';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const C3='dziennik-3d-1'; // widok 3D (biblioteka i postać, ok. 3,7 MB): osobna pamięć, nie kasowana przy aktualizacji aplikacji
 const fresh=u=>new Request(u,{cache:'reload'}); // z pominięciem pamięci podręcznej przeglądarki
