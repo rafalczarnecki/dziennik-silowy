@@ -421,6 +421,18 @@ test('Widok 3D: przycisk przy animacji, dane ruchu i pliki postaci dla każdego 
   eq(A.errs,[]);
 });
 
+test('Tempo z nagrań: kierunek faz i przebieg prędkości',async()=>{
+  const A=app(base());await wait(50);const E=x=>A.w.eval(x);
+  const dir=k=>E(`(()=>{const a=ANIM['${k}'];delete a._dir;const n=Object.keys(NAMEANIM).find(n=>NAMEANIM[n]==='${k}')||'${k}';const d=animDir(a,n);return d?d.join(''):'-'})()`);
+  eq(dir('squat'),'du','przysiad: najpierw opuszczanie');eq(dir('dead'),'ud','martwy ciąg: najpierw podnoszenie');eq(dir('bench'),'du','wyciskanie: najpierw opuszczanie');
+  eq(dir('pulldown'),'ud','ściąganie drążka: najpierw praca');eq(dir('legcurlS'),'ud','uginanie siedząc: najpierw praca');
+  const d=E("profE('d',.5)"),u=E("profE('u',.5)");ok(d<.5&&u>.5,'opuszczanie wolniej w 1. połowie, podnoszenie szybciej: '+d.toFixed(2)+' '+u.toFixed(2));
+  ok(Math.abs(E("profE('d',0)"))<1e-9&&Math.abs(E("profE('u',1)")-1)<1e-9,'końce');
+  for(let x=0;x<1;x+=.05)ok(E(`profE('u',${x+.05})`)>=E(`profE('u',${x})`)-1e-9,'monotoniczny');
+  const TL=E("JSON.stringify(animTimeline(ANIM.squat,'Przysiad z pauzą').nodes.filter(n=>n[2]))");ok(JSON.parse(TL).length>=2,'węzły faz oznaczone');
+  eq(A.errs,[]);
+});
+
 (async()=>{
   const only=process.argv[2];
   for(const [n,f] of tests){if(only&&!n.includes(only))continue;

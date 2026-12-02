@@ -365,7 +365,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-12-02d';
+const VER='2026-12-02e';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1361,7 +1361,7 @@ function animTimeline(a,name){
   const su=a.su||[], step=1.7, t0=.5;
   const steps=su.map((_,i)=>[t0+i*step,t0+(i+1)*step]);
   const setEnd=t0+su.length*step+.3;
-  const nodes=[[0,0],[setEnd,0]], p1=[], p2=[];
+  const nodes=[[0,0],[setEnd,0]], p1=[], p2=[], dir=animDir(a,name);
   let t=setEnd;
   // wskazówki (cue): w pierwszym powtórzeniu ruch zatrzymuje się w kluczowych momentach, drugie powtórzenie jest płynne
   const CU=(a.cue||[]).map((c,i)=>Object.assign({i},c)), cues=[], HOLD=2.4;
@@ -1376,10 +1376,10 @@ function animTimeline(a,name){
       leg(1,0,ps.u||1.3,CU.filter(c=>c.ph===2).sort((x,y)=>y.f-x.f),p2);
       t+=.6; nodes.push([t,0]);continue}
     if(ps.mid){const [m,hold]=ps.mid;t+=(ps.d||1.5)*m;nodes.push([t,m]);t+=hold;nodes.push([t,m]);t+=(ps.d||1.5)*(1-m);nodes.push([t,1])}
-    else{t+=ps.d||1.5;nodes.push([t,1])}
+    else{t+=ps.d||1.5;nodes.push([t,1,dir&&dir[0]])}
     p1.push([s1,t]);
     t+=ps.b??.35; nodes.push([t,1]);
-    const s2=t; t+=ps.u||1.3; nodes.push([t,0]); p2.push([s2,t]);
+    const s2=t; t+=ps.u||1.3; nodes.push([t,0,dir&&dir[1]]); p2.push([s2,t]);
     t+=.6; nodes.push([t,0]);
   }
   const retStart=t; t+=1.2; // powrót do pozycji wyjściowej
@@ -1555,7 +1555,7 @@ function animChain(key,K=6){
 function animNodes(key,TL,K){
   const SPL=animChain(key,K), n=setupStates(key).poses.length-1;
   const cn=[[0,0]];TL.steps.forEach((w,i)=>{cn.push([w[0],2*i],[Math.min(w[1],w[0]+.9),2*i+2])});
-  TL.nodes.slice(1).forEach(([t,f])=>cn.push([t,2*n+f*K]));cn.push([TL.T,0]);
+  TL.nodes.slice(1).forEach(([t,f,e])=>cn.push(e?[t,2*n+f*K,e]:[t,2*n+f*K]));cn.push([TL.T,0]);
   if(!TL.steps.length)cn[0]=[0,0];
   return {SPL,cn};
 }
@@ -1875,7 +1875,30 @@ function v3dFrame(dt){
   X.ctl.update();X.R.render(X.S3,X.cam);
 }
 function v3dClose(){V3D.on=false;const el=document.getElementById('v3d');if(el)el.hidden=true;document.body.classList.remove('v3d-open')}
-function animF(d,t){const n=d.nodes;t=t%d.T;for(let i=1;i<n.length;i++)if(t<=n[i][0]){const [t0,f0]=n[i-1],[t1,f1]=n[i];const x=t1>t0?(t-t0)/(t1-t0):1,e=x*x*(3-2*x);return f0+(f1-f0)*e}return n[n.length-1][1]}
+// przebieg ruchu w fazie (postęp 0..1 co 0,1 czasu), średnia z 20 faz nagrań CMU (przysiady, wykroki, podnoszenie z podłogi):
+// opuszczanie rusza wolno i najszybsze jest za połową, podnoszenie rusza szybciej i dłużej wyhamowuje; poza tym gładkie przejście
+const PROF={d:[0,.028,.087,.175,.297,.441,.591,.74,.868,.958,1],u:[0,.054,.156,.285,.422,.564,.698,.813,.905,.97,1]};
+const PROFM={};Object.entries(PROF).forEach(([k,y])=>{const n=y.length-1,h=1/n,s=y.slice(1).map((v,i)=>(v-y[i])/h),m=y.map((_,i)=>i===0?s[0]*.5:i===n?s[n-1]*.5:(s[i-1]*s[i]<=0?0:2/(1/s[i-1]+1/s[i])));PROFM[k]={y,m,h,n}});
+function profE(k,x){const P=PROFM[k];if(!P)return x*x*(3-2*x);const u=Math.max(0,Math.min(1,x))/P.h,i=Math.min(P.n-1,Math.floor(u)),w=u-i,w2=w*w,w3=w2*w;
+  return (2*w3-3*w2+1)*P.y[i]+(w3-2*w2+w)*P.h*P.m[i]+(-2*w3+3*w2)*P.y[i+1]+(w3-w2)*P.h*P.m[i+1]}
+// kierunek faz: faza 1 opuszcza ciężar lub ciało ('d') czy je podnosi ('u'); faza 2 odwrotnie
+function animDir(a,name){
+  if(a._dir!==undefined)return a._dir;
+  let r=null;try{const key=Object.keys(ANIM).find(k=>ANIM[k]===a),[A,B]=animPoses(key),m=(J,x,y)=>mid3(J[x],J[y]);
+    const pr=(a.pr||[]).find(x=>x[1]&&!/slab|plat/.test(x[0]));
+    const pts=pr?[J=>/^wr/.test(pr[1])?m(J,'wrL','wrR'):J[pr[1]]||J.hp]:[J=>J.hp,J=>J.sh,J=>m(J,'wrL','wrR'),J=>m(J,'anL','anR')];
+    let best=null,bd=0;pts.forEach(f=>{const d=sub3(f(B),f(A)),l=len3(d);if(l>bd){bd=l;best=d}});
+    const lab=((a.mv||[])[0]||[''])[0];
+    // wyciągi i maszyny: ciężar idzie w drugą stronę niż dłonie, faza 1 to zawsze praca (ciągnięcie, pchanie, uginanie)
+    if((a.pr||[]).some(x=>x[0]==='cable'||x[0]==='lever')||/wyciąg|maszyn|Ściąganie|Face pull/i.test(name||''))r=['u','d'];
+    else if(/przodu/i.test(lab))r=['d','u'];
+    else if(best&&bd>3&&Math.abs(best[1])>=.35*bd)r=best[1]<0?['d','u']:['u','d'];
+    else if(/górę|siebie|ciągn|przyciąg|wypchn|wyciśn|unie|boki|zewnątrz/i.test(lab))r=['u','d'];
+    else if(/dół|opuszcz|opad/i.test(lab))r=['d','u'];
+  }catch(e){r=null}
+  return a._dir=r;
+}
+function animF(d,t){const n=d.nodes;t=t%d.T;for(let i=1;i<n.length;i++)if(t<=n[i][0]){const [t0,f0]=n[i-1],[t1,f1,k]=n[i];const x=t1>t0?(t-t0)/(t1-t0):1,e=k?profE(k,x):x*x*(3-2*x);return f0+(f1-f0)*e}return n[n.length-1][1]}
 function animMount(box){
   const d=ANIMDATA[box.id]; if(!d)return null; delete ANIMDATA[box.id];
   const svg=box.querySelector('svg.moveanim'), gs=box.querySelectorAll('g.mvg'); d.tracks=d.build(); d.build=null;
@@ -1955,9 +1978,15 @@ const ANIM={
     an:['hp',[56,42]],pr:[['db','wr',[0,0]]],st:[['box',12,32,13,17,-12,12],['box',16,20,0,13,-6,6]],
     su:[['Tylna stopa grzbietem na ławce, przednia ok. dużego kroku przed ławką',C_STOPY],['Tułów lekko pochylony, napnij brzuch',C_BRZ]],
     mv:[['W dół:','opuszczaj się pionowo, przednie kolano nad stopą, nie do środka',[['knL',[0,0,4],[0,0,3]]],'hp'],['W górę:','pchaj przednią piętą, tylna noga tylko pomaga',[['anL',[0,-5,0],[0,7,0]]],'hp']]},
-  walk:{A:AN({at:[50,45.4],uab:12,fab:2,ftb:10,ft2:90,feet:{L:[50,0,6],R:[50,0,-6],poleL:[1,0,0],poleR:[1,0,0]}}),
-    B:AN({t:4,at:[52,24.3],uab:12,fab:2,ftb:10,toe2:'ball',ftb2:0,feet:{L:[70,0,6],R:[34,4,-6],poleL:[1,.2,0],poleR:[0,-1,0]}}),
-    an:['hp',[50,45.4]],pr:[['db','wr',[0,0]]],
+  // ruch z nagrania CMU 144_17 (wykroki; CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu): stopy, biodra i pochylenie tułowia; strony lustrzane, postawa wyjściowa wyrównana do neutralnej
+  walk:{A:AN({t:0,tf:0,nf:0,ft:90,ftb:11,ft2:88,ftb2:11,feet:{L:[49.5,0,5.4],poleL:[1,-0.2,0],R:[48.4,0,-5.3],poleR:[1,-0.2,0]},ftAbs:1,at:[50.1,46],uab:14,fab:4,uab2:14,fab2:4}),
+    B:AN({t:10,tf:4,nf:1,ft:94,ftb:0,ft2:242,ftb2:-6,feet:{L:[102.3,0.6,11.7],poleL:[0.9,0.5,0],R:[62,4.2,-7.7],poleR:[0.8,-0.7,0]},ftAbs:1,at:[83,25.7],uab:14,fab:4,uab2:14,fab2:4}),
+    K:[[0.17,AN({t:-1,tf:2,nf:0,ft:99,ftb:12,ft2:89,ftb2:11,feet:{L:[50.4,1.7,5.5],poleL:[1,-0.2,0],R:[48.7,0,-5.4],poleR:[1,-0.2,0]},ftAbs:1,at:[51.7,45.6],uab:14,fab:4,uab2:14,fab2:4})],
+      [0.33,AN({t:0,tf:2,nf:1,ft:108,ftb:8,ft2:92,ftb2:12,feet:{L:[62.5,4.2,6.7],poleL:[1,0,0],R:[49,0.3,-5.4],poleR:[1,-0.2,0]},ftAbs:1,at:[54.3,45.3],uab:14,fab:4,uab2:14,fab2:4})],
+      [0.50,AN({t:0,tf:4,nf:-1,ft:58,ftb:0,ft2:110,ftb2:14,feet:{L:[94,0.5,10.6],poleL:[0.9,0.3,0],R:[51.1,3.1,-5.7],poleR:[0.9,-0.3,0]},ftAbs:1,at:[61.3,42.5],uab:14,fab:4,uab2:14,fab2:4})],
+      [0.67,AN({t:1,tf:2,nf:-2,ft:90,ftb:-2,ft2:126,ftb2:10,feet:{L:[102,0,11.4],poleL:[0.9,0.5,0],R:[57.5,5.2,-7.1],poleR:[0.8,-0.5,0]},ftAbs:1,at:[73.1,32.3],uab:14,fab:4,uab2:14,fab2:4})],
+      [0.83,AN({t:7,tf:1,nf:-2,ft:92,ftb:-1,ft2:238,ftb2:18,feet:{L:[102.4,0.3,11.5],poleL:[0.9,0.5,0],R:[61,4.5,-7.4],poleR:[0.8,-0.7,0]},ftAbs:1,at:[80.1,25.5],uab:14,fab:4,uab2:14,fab2:4})]],
+    an:['hp',[50,45.4]],pr:[['db','wr',[0,0]]],tm:{d:1.3,u:1.2},
     su:[['Stań prosto, stopy na szerokość bioder',C_STOPY],['Napnij brzuch, barki w dół',[...C_BRZ]]],
     mv:[['Krok i w dół:','krok w przód, tylne kolano prawie do podłogi, przednie nad stopą',[['knR',[0,-5,0],[0,2,0]]],'hp'],['W górę:','wypchnij się przednią nogą i od razu kolejny krok',[['anL',[0,-5,0],[0,7,0]]],'hp']]},
   stepup:{A:AN({t:15,at:[50,42],uab:12,fab:2,ftb:10,feet:{L:[66,22.6,5],R:[38,0,-5],poleL:[1,0,0],poleR:[1,0,0]}}),
