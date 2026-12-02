@@ -433,6 +433,18 @@ test('Tempo z nagrań: kierunek faz i przebieg prędkości',async()=>{
   eq(A.errs,[]);
 });
 
+test('Widok 3D: mięśnie — rodzaj pracy grup jak w trybie Anatomia',async()=>{
+  const A=app(base());await wait(50);const P=n=>A.w.v3dMusPlan(A.w.v3dData(n));
+  const dl=P('Martwy ciąg klasyczny'),sq=P('Przysiad z pauzą'),bp=P('Wyciskanie z pauzą 2 s'),pu=P('Podciąganie nachwytem');
+  eq([dl.glutes.wk,dl.glutes.st1],[1,'con'],'martwy ciąg: pośladki główne, skracają się przy podnoszeniu');eq(dl.hams.st1,'con','dwugłowe uda');
+  eq([sq.quads.wk,sq.quads.st1],[1,'ecc'],'przysiad: czworogłowe wydłużają się przy schodzeniu');eq(sq.glutes.st1,'ecc','pośladki przy schodzeniu');
+  eq([bp.pecs.wk,bp.pecs.st1],[1,'ecc'],'wyciskanie: klatka wydłuża się przy opuszczaniu');eq([pu.lats.wk,pu.lats.st1],[1,'con'],'podciąganie: najszersze');
+  const D=A.w.v3dData('Przysiad z pauzą');D.mus=sq;const T=D.TL,at=(m,t)=>A.w.v3dMusAt(D,m,t),mid=w=>(w[0]+w[1])/2;
+  eq(at('quads',.1),'rest','przed ustawieniem');eq(at('quads',mid(T.p1[T.p1.length-1])),'ecc','faza 1');eq(at('quads',mid(T.p2[T.p2.length-1])),'con','faza 2');
+  eq(at('pecs',mid(T.p1[0])),'rest','mięsień spoza ćwiczenia');
+  eq(A.errs,[]);
+});
+
 (async()=>{
   const only=process.argv[2];
   for(const [n,f] of tests){if(only&&!n.includes(only))continue;

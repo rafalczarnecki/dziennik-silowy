@@ -235,6 +235,7 @@ p.note{font-size:14px;color:var(--muted)}
 .v3d-ctl{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
 .v3d-ctl .chip{font-size:15px;padding:8px 12px}
 .v3d-note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.v3d-leg{margin:6px 0 0}.v3d-leg[hidden]{display:none}
 body.v3d-open{overflow:hidden}
 body.v3d-open>*:not(.v3d){visibility:hidden} /* strona pod widokiem 3D nie jest rysowana */
 </style>
@@ -368,7 +369,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-12-02f';
+const VER='2026-12-02g';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1711,9 +1712,10 @@ async function v3dLoad(prog){
 function v3dRig(root){
   const T=THREE,V=T.Vector3,B={},wp=b=>b.getWorldPosition(new V()),wq=b=>b.getWorldQuaternion(new T.Quaternion());
   root.traverse(o=>{if(o.isBone)B[o.name.replace('mixamorig:','').replace('mixamorig','')]=o;
-    if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();o.material.color.set(/Joints/.test(o.name)?'#3b414d':'#d5d9e0');o.material.roughness=.55;o.material.metalness=.05}});
+    if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();o.material.color.set(/Joints/.test(o.name)?'#3b414d':'#d5d9e0');if(/Surface/.test(o.name))o.material.color.set('#ffffff');o.material.roughness=.55;o.material.metalness=.05}});
   root.updateMatrixWorld(true);
   const up=new V(0,1,0),left=wp(B.LeftArm).sub(wp(B.RightArm)).setY(0).normalize(),fwd=new V().crossVectors(left,up).normalize();
+  const mus=v3dMusRig(root,fwd,left);
   const legM=wp(B.LeftUpLeg).distanceTo(wp(B.LeftLeg))+wp(B.LeftLeg).distanceTo(wp(B.LeftFoot)),R0=pose3(AN({}),{an:['hp',[50,46]]});
   const sc=legM/(len3(sub3(R0.knL,R0.hpL))+len3(sub3(R0.anL,R0.knL)));
   // długości segmentów jak w aplikacji (wtedy dłonie, stopy i sprzęt są dokładnie tam, gdzie w animacji 2D)
@@ -1739,7 +1741,74 @@ function v3dRig(root){
     const q0=b.quaternion.clone();let best=AX[0],bs=-9;AX.forEach(ax=>{b.quaternion.copy(q0);b.rotateOnAxis(ax,.6);b.updateMatrixWorld(true);const s=wp(c).sub(wp(b)).normalize().dot(down);if(s>bs){bs=s;best=ax}});
     b.quaternion.copy(q0);b.updateMatrixWorld(true);fing.push({b,q0,ax:best,ang:f==='Thumb'?[0,.45,.55][i-1]:[.95,1.15,.9][i-1]})})));
   const hipOff=wp(B.Hips).sub(wp(B.LeftUpLeg).add(wp(B.RightUpLeg)).multiplyScalar(.5));
-  return {root,B,rest,CH,fwd,up,left,sc,footPitch,fing,ankY:(wp(B.LeftFoot).y+wp(B.RightFoot).y)/2,hipOff};
+  return {root,B,rest,CH,fwd,up,left,sc,footPitch,fing,mus,ankY:(wp(B.LeftFoot).y+wp(B.RightFoot).y)/2,hipOff};
+}
+// mięśnie na postaci: każdy wierzchołek powierzchni przypisany do grupy mięśni (te same grupy co w trybie Anatomia),
+// po kości, która go porusza, i po położeniu względem tej kości (przód/tył/bok) w pozycji spoczynkowej
+const V3DBASE='#d5d9e0'; // kolor postaci, na nim kolory pracujących mięśni
+function v3dMusRig(root,fwd,left){
+  const T=THREE,V=T.Vector3;let surf=null;root.traverse(o=>{if(o.isSkinnedMesh&&/Surface/.test(o.name))surf=o});if(!surf)return null;
+  const geo=surf.geometry,pos=geo.attributes.position,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bones=surf.skeleton.bones,n=pos.count;
+  const nm=b=>b.name.replace('mixamorig:','').replace('mixamorig',''),bp={};
+  bones.forEach((b,i)=>{bp[nm(b)]=new V().setFromMatrixPosition(surf.skeleton.boneInverses[i].clone().invert())});
+  const grp={},add=(g,i)=>(grp[g]=grp[g]||[]).push(i),v=new V(),cmp=(at,i,k)=>k===0?at.getX(i):k===1?at.getY(i):k===2?at.getZ(i):at.getW(i);
+  for(let i=0;i<n;i++){
+    let bi=0,bw=-1;for(let k=0;k<4;k++){const w=cmp(sw,i,k);if(w>bw){bw=w;bi=cmp(si,i,k)}}
+    const bn=nm(bones[bi]);v.fromBufferAttribute(pos,i).applyMatrix4(surf.bindMatrix);
+    const side=/^Left/.test(bn)?1:/^Right/.test(bn)?-1:0,base=bn.replace(/^(Left|Right)/,'');
+    const ax=(A,Bn)=>{const a=bp[A],b=bp[Bn],d=b.clone().sub(a),L2=d.lengthSq(),t=v.clone().sub(a).dot(d)/L2,r=v.clone().sub(a).sub(d.clone().multiplyScalar(t)),l=r.length()||1;
+      return {t,f:r.dot(fwd)/l,u:r.y/l,o:r.dot(left)*(side||1)/l}};
+    const X=side>0?'Left':'Right';
+    if(base==='UpLeg'){const r=ax(X+'UpLeg',X+'Leg');add(r.f>.35?'quads':r.f<-.35?'hams':r.o<0?'add':'quads',i)}
+    else if(base==='Leg'){const r=ax(X+'Leg',X+'Foot');if(r.f<-.2)add('calves',i)}
+    else if(base==='Arm'){const r=ax(X+'Arm',X+'ForeArm');add(r.t<.32?(r.f>.4?'dF':r.f<-.4?'dR':'dS'):(r.f>0?'biceps':'triceps'),i)}
+    else if(base==='ForeArm')add('fore',i);
+    else if(/^(Hips|Spine|Spine1|Spine2|Neck|Shoulder)$/.test(base)){
+      // tułów po wysokości: miednica, talia, dolna i górna część klatki; przód/bok/tył względem osi kręgosłupa
+      const c=bp.Spine1,f=v.clone().sub(c).dot(fwd),z=v.clone().sub(c).dot(left),l=Math.hypot(f,z)||1,fr=f/l,sd=Math.abs(z)/l,y=v.y;
+      const yH=bp.Hips.y+.03,y1=bp.Spine1.y,y2=bp.Spine2.y,yM=(y1+y2)/2;
+      if(base==='Neck'||base==='Shoulder'){add(fr<.1?'traps':'pecs',i);continue}
+      if(y<yH){add(fr>.1?'abs':fr<-.1?'glutes':'obl',i);continue}
+      if(y<y1){add(fr>.45?'abs':fr<-.45?(sd<.5?'erect':'lats'):(fr<0?'lats':'obl'),i);continue}
+      if(y<y2+.04){add(fr>.35?(y>yM?'pecs':'abs'):fr<-.35?(sd<.45?'traps':'lats'):'lats',i);continue}
+      add(fr>.15?'pecs':'traps',i)}
+  }
+  const G={};Object.entries(grp).forEach(([g,l])=>G[g]=Uint32Array.from(l));
+  const bc=new T.Color(V3DBASE),col=new Float32Array(n*3);for(let i=0;i<n;i++){col[i*3]=bc.r;col[i*3+1]=bc.g;col[i*3+2]=bc.b}geo.setAttribute('color',new T.BufferAttribute(col,3));
+  surf.material.vertexColors=true;surf.material.needsUpdate=true;
+  return {surf,grp:G,col,attr:geo.attributes.color,cur:{}};
+}
+// rodzaj pracy grup mięśni w ćwiczeniu: jak w trybie Anatomia (długość włókien od pozycji startowej do końcowej, waga: główne, pomocnicze, stabilizujące)
+function v3dMusPlan(D){
+  const name=D.name,a=D.a,g=GX(name);if(!g)return null;const p=g[0]||[],s=g[1]||[],syn=new Set(MSYN[patOf(name)]||[]);
+  const [PA0,PB0]=animPoses(D.key),gr=D.gr,hang=/^(dead|hinge|squat|glute)$/.test(patOf(name)||'');
+  const FA=anatFrames(PA0,a.sup,gr[0],hang),FB=anatFrames(PB0,a.sup,gr[1],hang),len=q=>q.slice(1).reduce((t,x,i)=>t+len3(sub3(x,q[i])),0);
+  const stOf=dl=>Math.abs(dl)<.03?'iso':dl<0?'con':'ecc',votes={},synG=new Set();
+  MUSC.forEach(([id,m,pts,w,deep])=>{if(!m)return;if(syn.has(id))synG.add(m);if(deep)return;const LA=len(pts.map(sp=>anatPt(FA,'L',sp))),LB=len(pts.map(sp=>anatPt(FB,'L',sp)));(votes[m]=votes[m]||[]).push(stOf((LB-LA)/LA))});
+  FANS.forEach(fan=>{const A=fanMesh(FA,'L',fan),B=fanMesh(FB,'L',fan);(votes[fan[0]]=votes[fan[0]]||[]).push(...A.lens.map((L,i)=>stOf((B.lens[i]-L)/L)))});
+  const tag={};(a.su||[]).forEach(([t],i)=>stepMuscles(t).forEach(m=>{if(tag[m]==null)tag[m]=i}));
+  const plan={};Object.keys(votes).forEach(m=>{const c={};votes[m].forEach(x=>c[x]=(c[x]||0)+1);const st1=Object.entries(c).sort((x,y)=>y[1]-x[1])[0][0];
+    plan[m]={wk:p.includes(m)?1:s.includes(m)?2:synG.has(m)?3:0,st1,tag:tag[m]}});
+  // pośladkowy wielki prostuje biodro: skraca się, gdy kąt między tułowiem a udem rośnie (wachlarz włókien bywa tu niejednoznaczny)
+  const hip=J=>{const u=nrm3(sub3(J.sh,J.hp)),t=nrm3(sub3(J.knL,J.hpL));return Math.acos(Math.max(-1,Math.min(1,dot3(u,t))))*180/Math.PI},dh=hip(PB0)-hip(PA0);
+  if(plan.glutes&&Math.abs(dh)>8)plan.glutes.st1=dh>0?'con':'ecc';
+  return plan;
+}
+function v3dMusAt(D,m,t){const P=D.mus&&D.mus[m];if(!P)return 'rest';const TL=D.TL,inv=x=>x==='iso'?'iso':x==='con'?'ecc':'con';
+  let st='rest';if(P.tag!=null&&t>=TL.steps[P.tag][0])st='iso';
+  if(!P.wk){if(P.tag!=null&&t>=TL.setEnd)st='rest';return st}
+  if(t>=TL.setEnd)st='iso';
+  TL.p1.forEach(([s1,e1])=>{if(t>=s1&&t<e1)st=P.st1});TL.p2.forEach(([s2,e2])=>{if(t>=s2&&t<e2)st=inv(P.st1)});
+  if(t>=TL.retStart)st='rest';return st}
+function v3dMusPaint(M,D,t,dt){
+  const R=M.mus;if(!R)return;const T=THREE,on=V3D.mus!==false,base=new T.Color(V3DBASE);let dirty=false;
+  const cs=getComputedStyle(document.body),C={con:new T.Color(cs.getPropertyValue('--m-con').trim()||'#D4213D'),ecc:new T.Color(cs.getPropertyValue('--m-ecc').trim()||'#F2892B'),iso:new T.Color(cs.getPropertyValue('--m-iso').trim()||'#7A1F3D')};
+  Object.entries(R.grp).forEach(([m,idx])=>{
+    const st=on?v3dMusAt(D,m,t):'rest',P=D.mus&&D.mus[m],k=st==='rest'||!P?0:P.wk===1?.95:P.wk===2?.7:P.wk===3?.5:.8;
+    const tg=st==='rest'?base.clone():base.clone().lerp(C[st],k),cur=R.cur[m]||(R.cur[m]=base.clone());
+    if(cur.equals(tg))return;cur.lerp(tg,Math.min(1,dt*12+.02));if(Math.abs(cur.r-tg.r)+Math.abs(cur.g-tg.g)+Math.abs(cur.b-tg.b)<.01)cur.copy(tg);
+    for(let j=0;j<idx.length;j++){const o=idx[j]*3;R.col[o]=cur.r;R.col[o+1]=cur.g;R.col[o+2]=cur.b}dirty=true});
+  if(dirty)R.attr.needsUpdate=true;
 }
 function v3dBasis(d,r){const T=THREE;d=d.clone().normalize();r=r.clone().sub(d.clone().multiplyScalar(r.dot(d)));if(r.lengthSq()<1e-8)r=Math.abs(d.y)<.9?new T.Vector3(0,1,0):new T.Vector3(1,0,0);r.normalize();return new T.Matrix4().makeBasis(d,r,new T.Vector3().crossVectors(d,r))}
 // punkt aplikacji (x do przodu, y w górę, z w lewo; 1 j. ≈ 2 cm) -> świat 3D; podłoga aplikacji (-3) leży na y=0
@@ -1839,7 +1908,8 @@ function v3dUI(){
   el.innerHTML=`<div class="v3d-top"><b id="v3d-t"></b><button class="ghost" data-v3d="close">Zamknij</button></div>
   <div class="v3d-st" id="v3d-st"><p class="v3d-load" id="v3d-load"></p></div><p class="v3d-cap" id="v3d-cap" aria-live="off"></p>
   <div class="v3d-ctl"><button class="chip" data-v3d="side">Z boku</button><button class="chip" data-v3d="front">Z przodu</button><button class="chip" data-v3d="34">Pod kątem</button><button class="chip" data-v3d="back">Z tyłu</button></div>
-  <div class="v3d-ctl"><button class="ghost" data-v3d="pause">Pauza</button><button class="ghost" data-v3d="slow" aria-pressed="false">Wolno 0,5×</button><button class="ghost" data-v3d="restart">Od początku</button></div>
+  <div class="v3d-ctl"><button class="ghost" data-v3d="pause">Pauza</button><button class="ghost" data-v3d="slow" aria-pressed="false">Wolno 0,5×</button><button class="ghost" data-v3d="restart">Od początku</button><button class="ghost" data-v3d="mus" aria-pressed="true">Mięśnie</button></div>
+  <p class="mleg v3d-leg" id="v3d-leg"><i style="background:var(--m-con)"></i>skraca się pod obciążeniem <i style="background:var(--m-ecc)"></i>wydłuża się pod obciążeniem <i style="background:var(--m-iso)"></i>napięty, stała długość</p>
   <p class="v3d-note">Przeciągnij, żeby obrócić, rozsuń dwoma palcami, żeby przybliżyć. Postać: X Bot (Mixamo).</p>`;
   document.body.appendChild(el);
   el.addEventListener('click',e=>{const b=e.target.closest('[data-v3d]');if(!b)return;const k=b.dataset.v3d;
@@ -1847,6 +1917,7 @@ function v3dUI(){
     if(k==='pause'){V3D.paused=!V3D.paused;b.textContent=V3D.paused?'Wznów':'Pauza';return}
     if(k==='slow'){V3D.speed=V3D.speed===1?.5:1;b.setAttribute('aria-pressed',V3D.speed!==1);return}
     if(k==='restart'){V3D.t=0;return}
+    if(k==='mus'){V3D.mus=V3D.mus===false;b.setAttribute('aria-pressed',V3D.mus);document.getElementById('v3d-leg').hidden=!V3D.mus;try{S.v3dMus=V3D.mus;save()}catch(e){}return}
     v3dView(k)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&V3D.on)v3dClose()});
   return el;
@@ -1854,7 +1925,7 @@ function v3dUI(){
 async function v3dOpen(name){
   const D=v3dData(name);if(!D)return toast('Brak animacji dla tego ćwiczenia');
   const el=v3dUI(),ld=document.getElementById('v3d-load'),cap=document.getElementById('v3d-cap');
-  document.getElementById('v3d-t').textContent=name;el.hidden=false;document.body.classList.add('v3d-open');V3D.on=true;V3D.t=0;V3D.paused=false;
+  document.getElementById('v3d-t').textContent=name;el.hidden=false;V3D.mus=S.v3dMus!==false;el.querySelector('[data-v3d=mus]').setAttribute('aria-pressed',V3D.mus);document.getElementById('v3d-leg').hidden=!V3D.mus;document.body.classList.add('v3d-open');V3D.on=true;V3D.t=0;V3D.paused=false;
   el.querySelector('[data-v3d=pause]').textContent='Pauza';cap.textContent='';ld.hidden=false;ld.textContent='Ładowanie widoku 3D…';
   try{await v3dLoad(p=>{ld.textContent='Ładowanie postaci 3D… '+p+'% (tylko za pierwszym razem)'})}
   catch(e){ld.textContent='Nie udało się wczytać widoku 3D. Sprawdź internet i spróbuj ponownie. ('+e.message+')';return}
@@ -1880,6 +1951,7 @@ function v3dStart(D){
   // kadr: wszystkie stawy w całym ruchu
   const bb=new T.Box3();D.SPL.forEach(s=>['hd','hp','wrL','wrR','anL','anR','toL','toR','knL','knR','shL','shR'].forEach(k=>bb.expandByPoint(v3dW(M,s.P[k],D.cx))));X.bg.traverse(o=>{if(o.isMesh)bb.expandByObject(o)});
   D.box=bb;D.size=bb.getSize(new T.Vector3());D.ctr=bb.getCenter(new T.Vector3());
+  try{D.mus=v3dMusPlan(D)}catch(e){D.mus=null}if(M.mus)M.mus.cur={};
   V3D.D=D;V3D.fit();v3dView(V3D.view,1);
   try{X.R.compile(X.S3,X.cam)}catch(e){}
   if(!V3D.raf){let last=performance.now(),n=0,acc=0;const loop=now=>{if(!V3D.on){V3D.raf=0;return}V3D.raf=requestAnimationFrame(loop);
@@ -1900,7 +1972,7 @@ function v3dView(v,inst){
 function v3dFrame(dt){
   const X=V3D.r,D=V3D.D,M=V3D.model;if(!X||!D)return;
   if(!V3D.paused)V3D.t+=dt*V3D.speed;const t=V3D.t%D.T,st=v3dPose(D,t);
-  v3dApply(M,D,st);v3dProps(M,D,st,X.props);
+  v3dApply(M,D,st);v3dProps(M,D,st,X.props);v3dMusPaint(M,D,t,dt);
   // z boku talerze zasłaniają ciało: półprzezroczyste
   const pm=X.props.userData.pm;if(pm){const vd=X.cam.position.clone().sub(X.ctl.target).setY(0).normalize(),sd=Math.abs(vd.dot(M.left)),op=sd>.8?.28:sd>.6?.28+(.8-sd)/.2*.72:1;pm.opacity=op;pm.depthWrite=op>.99}
   let c=null;D.caps.forEach(x=>{if(t>=x.s&&t<=x.e&&(!c||x.p>c.p))c=x});const cap=document.getElementById('v3d-cap'),txt=c?c.h+': '+c.t:'';
