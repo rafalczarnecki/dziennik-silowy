@@ -462,6 +462,8 @@ test('Widok 3D: maszyny — każda maszyna i wyciąg ma swój model',async()=>{
   ['Hack squat','Wypychanie nóg na suwnicy','Przywodzenie na maszynie','Odwrotne rozpiętki na maszynie','Wiosłowanie na maszynie','Uginanie podudzi leżąc','Uginanie podudzi siedząc','Ściąganie drążka nachwytem','Wiosłowanie na wyciągu siedząc','Face pull','Prostowanie ramion na wyciągu','Bayesian curl','Wood chopper']
     .forEach(n=>{const D=A.w.v3dData(n);ok(D,'dane '+n);ok(MK.includes(D.key),'model maszyny dla '+n+' ('+D.key+')')});
   ['Wiosłowanie na wyciągu siedząc','Face pull','Ściąganie drążka nachwytem'].forEach(n=>ok(A.w.v3dData(n).pr.some(x=>x[0]==='cable'),'zaczep linki '+n));
+  eq(['Wiosłowanie na wyciągu siedząc','Face pull','Prostowanie ramion na wyciągu','Bayesian curl','Wood chopper','Ściąganie drążka poziomo'].map(n=>A.w.v3dData(n).hk),['v','rope','bar','d','d','bar'],'uchwyty wyciągów');
+  ['Podciąganie nachwytem','Pompki na poręczach','Lina na rolce','Landmine press','Pompki z obciążeniem'].forEach(n=>ok(MK.includes(A.w.v3dData(n).key),'sprzęt dla '+n));
   eq(A.errs,[]);
 });
 
