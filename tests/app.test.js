@@ -407,6 +407,20 @@ test('Rozgrzewka i rozciąganie: każdy ruch ma animację i opis krok po kroku, 
   eq(A.errs,[]);
 });
 
+test('Widok 3D: przycisk przy animacji, dane ruchu i pliki postaci dla każdego ćwiczenia',async()=>{
+  const A=app(base());await wait(50);const E=x=>A.w.eval(x);
+  const names=E(`(()=>{const s=new Set();Object.keys(NAMEANIM).forEach(n=>{if(GX(n)&&ANIM[NAMEANIM[n]])s.add(n)});Object.keys(ANIMALT).forEach(n=>{if(GX(n))s.add(n)});return [...s]})()`);
+  ok(names.length>70,'ćwiczeń z animacją: '+names.length);
+  names.forEach(n=>{const D=A.w.v3dData(n);ok(D&&D.SPL.length>2,'łańcuch: '+n);ok(D.caps.length>0,'opisy: '+n);
+    for(let i=1;i<D.cn.length;i++)ok(D.cn[i][0]>=D.cn[i-1][0],'czas rośnie: '+n);
+    [0,.3,.5,.8].forEach(x=>{const st=A.w.v3dPose(D,D.T*x);['hp','sh','hd','wrL','wrR','anL','anR','toL','toR'].forEach(k=>ok(st.J[k].every(Number.isFinite),'staw '+k+': '+n));ok(Number.isFinite(st.f),'faza: '+n)})});
+  ok(/data-v3dopen="Martwy ciąg klasyczny"/.test(A.w.moveAnim('Martwy ciąg klasyczny')),'przycisk Widok 3D');
+  const fs=require('fs'),path=require('path'),R=path.join(__dirname,'..');
+  ['three.min.js','GLTFLoader.js','OrbitControls.js','xbot.glb'].forEach(f=>ok(fs.existsSync(path.join(R,'3d',f)),'plik 3d/'+f));
+  ok(/dziennik-3d-1/.test(fs.readFileSync(path.join(R,'sw.js'),'utf8')),'osobna pamięć 3D w service workerze');
+  eq(A.errs,[]);
+});
+
 (async()=>{
   const only=process.argv[2];
   for(const [n,f] of tests){if(only&&!n.includes(only))continue;
