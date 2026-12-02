@@ -389,6 +389,24 @@ test('Y raise i rozpiętki z hantlami: w bazie, tylne barki, animacja, zamiennik
   A.T.loadPlan(JSON.stringify(P),true);A.d.querySelector('[data-swapopen]').click();ok(A.d.querySelector('[data-swap="0|Y raise i rozpiętki z hantlami"]'),'na liście zamienników');eq(A.errs,[]);
 });
 
+test('Rozgrzewka i rozciąganie: każdy ruch ma animację i opis krok po kroku, widoczne w liście i w trakcie',async()=>{
+  const A=app(base());await wait(50);const E=x=>A.w.eval(x);
+  const MOVES=E('MOVES'),MOVEX=E('MOVEX'),MVNAME=E('MVNAME'),ANIM=E('ANIM');
+  Object.keys(MOVES).forEach(m=>{ok(ANIM['w_'+m],'animacja: '+m);eq(MVNAME['w_'+m],MOVES[m][0],'nazwa: '+m);
+    ok(MOVEX[m]&&MOVEX[m].how.length>=2&&MOVEX[m].feel&&MOVEX[m].err,'opis: '+m);ok(A.T.moveAnim(MOVES[m][0]),'rysunek: '+m)});
+  const r=A.d.querySelector('details.routine');ok(r,'karta rozgrzewki');ok(!r.querySelector('.manim'),'animacje dopiero po rozwinięciu');
+  const b=r.querySelectorAll('.mvbtn');eq(b.length,r.querySelectorAll('ol > li').length,'przycisk przy każdym ruchu');
+  b[1].click();await wait(10);const r2=A.d.querySelector('details.routine');ok(r2.open,'karta zostaje otwarta');
+  eq(r2.querySelectorAll('.manim').length,1,'jedna animacja');ok(r2.querySelector('.mvhow li'),'kroki');ok(/Co czujesz/.test(r2.textContent),'co czuć');
+  r2.querySelector('[data-rt=start]').click();await wait(10);const run=A.d.querySelector('section.routine.run');
+  ok(run&&run.querySelector('.manim')&&run.querySelector('.mvhow'),'w trakcie: animacja i opis');
+  run.querySelector('[data-rt=stop]').click();await wait(10);
+  const P=Object.assign({},PLAN,{id:'own',days:PLAN.days.map(d=>Object.assign({},d,{warmup:[['mojruch',30]],stretch:[['oddech',30]]})),moves:{mojruch:['Mój ruch','Opis od trenera.']}});
+  A.T.loadPlan(JSON.stringify(P),true);await wait(10);const r3=A.d.querySelector('details.routine');
+  ok(/Mój ruch/.test(r3.textContent)&&!r3.querySelector('.mvbtn'),'własny ruch z planu: sam tekst');
+  eq(A.errs,[]);
+});
+
 (async()=>{
   const only=process.argv[2];
   for(const [n,f] of tests){if(only&&!n.includes(only))continue;

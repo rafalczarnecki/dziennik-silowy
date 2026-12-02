@@ -177,6 +177,12 @@ h1{font:700 30px/1 var(--display);margin:0;letter-spacing:.2px}
 .routine ol{margin:10px 0 6px;padding-left:22px}
 .routine li{margin:0 0 8px}
 .routine li span{color:var(--muted);font-size:14px;display:block}
+.routine .mvbtn{font-size:14px;padding:4px 0;text-align:left}
+.mvhelp{margin:6px 0 10px}
+.mvhelp .mvhow{margin:8px 0 4px;padding-left:20px}
+.mvhelp .mvhow li{margin:0 0 4px;font-size:15px}
+.routine.run .mvhelp{text-align:left}
+.mvhelp .mvsteps,.mvhelp .mvphase,.mvhelp .mvh{display:none}
 .routine .go{border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-weight:600}
 .routine.run{background:var(--bg);border-color:var(--ink)}
 .run .step{font:700 28px/1.1 var(--display);margin:6px 0}
@@ -269,6 +275,31 @@ const MOVES={
   biceps:['Rozciąganie bicepsa','Prosta ręka na ścianie za tobą, kciuk w dół, odwróć się od ściany. Połowa czasu na rękę.'],
   oddech:['Spokojny oddech','Leżąc na plecach: wdech około 4 s, wydech około 6 s. Nosem, jeśli jest wygodnie, a jeśli nie, ustami. Pomaga zejść z napięcia.']
 };
+// Pełniejsze opisy ruchów rozgrzewki i rozciągania: kroki, co czuć, częsty błąd (animacje: ANIM['w_'+id])
+const MOVEX={
+  krazenia:{how:['Stań w lekkim rozkroku, kolana lekko ugięte, brzuch lekko napięty.','Proste ręce zataczają duże, powolne koła: 5 w przód i 5 w tył.','Ręce na biodra i zrób po 5 kół biodrami w każdą stronę.'],feel:'Barki i biodra robią się cieplejsze i luźniejsze.',err:'Szybkie, małe ruchy. Koła mają być duże i spokojne.'},
+  koci:{how:['Klęk podparty: dłonie pod barkami, kolana pod biodrami.','Z wdechem opuść brzuch, wypchnij klatkę do przodu i lekko unieś głowę.','Z wydechem zaokrąglij plecy w górę, broda do klatki, wypchnij podłogę dłońmi.','Ruch płynny, kręg po kręgu, w rytmie oddechu.'],feel:'Ruch w całym kręgosłupie, od krzyża po szyję.',err:'Ruch tylko w odcinku lędźwiowym albo przesuwanie bioder w przód i w tył.'},
+  goblet:{how:['Lekki hantel lub kettlebell przy klatce, łokcie w dół.','Stopy trochę szerzej niż biodra, palce lekko na zewnątrz.','Zejdź jak najniżej z prostymi plecami i zatrzymaj się na 2–3 s.','Na dole łokciami delikatnie rozpychaj kolana na boki, potem wstań.'],feel:'Rozciąganie w pachwinach i biodrach, ciepło w udach.',err:'Pięty odrywają się od podłogi albo plecy zaokrąglają się na dole.'},
+  openbook:{how:['Połóż się na boku, biodra i kolana zgięte pod kątem prostym, głowa na podłodze lub poduszce.','Obie ręce proste przed sobą, dłonie razem.','Górną ręką zatocz łuk nad sobą na drugą stronę, wzrok idzie za dłonią.','Kolana zostają razem na podłodze. Wróć powoli. Połowa czasu na stronę.'],feel:'Rozciąganie w klatce i obrót w odcinku piersiowym.',err:'Kolana rozjeżdżają się albo biodra obracają się razem z tułowiem.'},
+  mostek:{how:['Połóż się na plecach, stopy na podłodze blisko pośladków, ręce wzdłuż tułowia.','Napnij brzuch i wypchnij biodra w górę, aż tułów i uda będą w linii.','Na górze mocno ściśnij pośladki na 1–2 s.','Opuść powoli i powtórz.'],feel:'Pośladki pracują, tył uda lekko.',err:'Wyginanie odcinka lędźwiowego na górze zamiast pracy pośladków.'},
+  aparty:{how:['Stań prosto, guma w obu dłoniach, proste ręce przed sobą na wysokości barków.','Rozciągnij gumę na boki aż do klatki, ściągając łopatki.','Wróć powoli, guma cały czas lekko napięta.'],feel:'Tył barków i mięśnie między łopatkami.',err:'Unoszenie barków do uszu albo wyginanie się do tyłu.'},
+  wykrok:{how:['Zrób długi krok do przodu, tylne kolano nisko nad podłogą.','Łokieć po stronie przedniej nogi opuść w dół, przy wewnętrznej stronie stopy.','Tą samą ręką sięgnij w górę, obracając tułów; wzrok za dłonią.','Wróć i zmień nogę.'],feel:'Rozciąganie przodu biodra tylnej nogi i obrót w klatce.',err:'Przednie kolano ucieka do środka albo pięta odrywa się od podłogi.'},
+  hinge:{how:['Stań prosto, stopy na szerokość bioder, kij wzdłuż pleców.','Kij dotyka głowy, łopatek i krzyża przez cały ruch.','Cofaj biodra do tyłu, kolana lekko ugięte, tułów pochyla się do przodu.','Gdy poczujesz napięcie z tyłu ud, wróć, wypychając biodra do przodu.'],feel:'Napięcie z tyłu ud i w pośladkach.',err:'Kij odrywa się od głowy lub krzyża: plecy się zaokrąglają.'},
+  zwis:{how:['Chwyć drążek nachwytem, trochę szerzej niż barki, i zawiśnij na prostych rękach.','Ściągnij łopatki w dół, jakbyś chciał odsunąć barki od uszu, łokcie proste.','Rozluźnij i powtórz kilka razy. Dwa razy po około 20 s.'],feel:'Rozciąganie pod pachami i w przedramionach.',err:'Bujanie się albo zwis z barkami całkowicie przy uszach przez cały czas.'},
+  frontrack:{how:['Kij lub pusty gryf na przednich barkach, palce pod gryfem, chwyt trochę szerzej niż barki.','Unoś łokcie wysoko do przodu, klatka w górze.','Przytrzymaj kilka sekund i opuść łokcie. Powtórz kilka razy.'],feel:'Rozciąganie w tricepsach, pod pachami i w nadgarstkach.',err:'Pochylanie tułowia, żeby łatwiej unieść łokcie.'},
+  zginacze:{how:['Klęk jednonóż: tylne kolano na macie, przednie kolano nad kostką.','Podwiń miednicę (pośladek tylnej nogi napięty).','Przesuń biodra lekko do przodu, tułów prosto.','Oddychaj spokojnie. Połowa czasu na stronę.'],feel:'Rozciąganie z przodu biodra tylnej nogi.',err:'Wyginanie się w krzyżu zamiast podwinięcia miednicy.'},
+  slizgi:{how:['Stań plecami do ściany, stopy trochę od niej, pośladki, plecy i głowa przy ścianie.','Łokcie i dłonie na ścianie w kształcie litery W.','Przesuwaj ręce w górę do litery Y, nie odrywając ich od ściany.','Wróć do W, ściągając łopatki w dół.'],feel:'Praca dolnej części mięśnia czworobocznego, rozciąganie klatki.',err:'Odrywanie dłoni lub łokci od ściany albo wyginanie się w krzyżu.'},
+  rotacje:{how:['Stań bokiem do gumy przymocowanej na wysokości łokcia.','Łokieć przy tułowiu, zgięty pod kątem prostym (pomaga zwinięty ręcznik pod pachą).','Obracaj przedramię na zewnątrz, łokieć zostaje przy boku.','Wróć powoli. Połowa czasu na rękę.'],feel:'Tył barku pracuje.',err:'Łokieć odjeżdża od tułowia albo obracasz cały tułów.'},
+  pompki:{how:['Dłonie na ławce trochę szerzej niż barki.','Ciało w jednej linii od głowy do pięt, brzuch i pośladki napięte.','Opuść klatkę do ławki, łokcie około 45° od tułowia.','Wypchnij się spokojnie do prostych rąk.'],feel:'Klatka, przód barków i tricepsy robią się ciepłe.',err:'Biodra opadają albo łokcie rozjeżdżają się na boki.'},
+  pos:{how:['Połóż się na plecach, nogi ugięte, stopy na podłodze.','Połóż kostkę jednej nogi na kolanie drugiej.','Chwyć udo dolnej nogi i przyciągaj obie nogi do klatki.','Głowa i barki luźno na podłodze. Połowa czasu na stronę.'],feel:'Rozciąganie w pośladku nogi założonej na kolano.',err:'Unoszenie głowy i spinanie karku.'},
+  klatka:{how:['Stań bokiem do ściany lub framugi.','Przedramię na ścianie, łokieć na wysokości barku.','Obracaj tułów powoli od ściany, aż poczujesz rozciąganie.','Oddychaj spokojnie. Połowa czasu na stronę.'],feel:'Rozciąganie w klatce i przodzie barku.',err:'Ból z przodu barku: obniż łokieć lub zmniejsz obrót.'},
+  najszerszy:{how:['Klęknij przed ławką, łokcie na ławce, dłonie razem.','Cofaj biodra w stronę pięt, klatka opada między ramiona.','Przytrzymaj i oddychaj spokojnie.'],feel:'Rozciąganie pod pachami i wzdłuż boków tułowia, także w tricepsach.',err:'Mocne wyginanie się w krzyżu. Brzuch lekko napięty.'},
+  dziecko:{how:['Klęknij, kolana trochę szerzej niż biodra, duże palce stóp razem.','Usiądź na piętach.','Wyciągnij ręce daleko przed siebie i opuść czoło do podłogi.','Rozluźnij plecy i oddychaj spokojnie.'],feel:'Rozluźnienie pleców, lekkie rozciąganie pod pachami i w biodrach.',err:'Spinanie barków; jeśli kolana bolą, połóż koc pod kolana.'},
+  dwuglowe:{how:['Połóż się na plecach, jedna noga prosto na podłodze.','Drugą prostą nogę unoś w górę; pomóż sobie taśmą, ręcznikiem albo rękami pod kolanem.','Zatrzymaj się, gdy poczujesz rozciąganie, kolano proste.','Połowa czasu na stronę.'],feel:'Rozciąganie z tyłu uda, czasem w łydce.',err:'Zginanie kolana albo odrywanie bioder od podłogi.'},
+  czworoglowe:{how:['Połóż się na boku, dolna ręka pod głową.','Górną ręką chwyć kostkę górnej nogi.','Przyciągnij piętę do pośladka, kolana obok siebie.','Lekko wypchnij biodro do przodu. Połowa czasu na stronę.'],feel:'Rozciąganie z przodu uda.',err:'Kolano odjeżdża do przodu lub do góry.'},
+  biceps:{how:['Stań bokiem do ściany, prosta ręka za tobą na wysokości barku.','Dłoń płasko na ścianie, kciuk w dół.','Powoli obracaj tułów od ściany.','Połowa czasu na rękę.'],feel:'Rozciąganie w bicepsie i z przodu barku.',err:'Mrowienie w ręce: zmniejsz obrót.'},
+  oddech:{how:['Połóż się na plecach, nogi ugięte, ręce luźno.','Wdech nosem przez około 4 s; najpierw unosi się brzuch.','Wydech przez około 6 s; rozluźnij barki i szczękę.','Powtarzaj przez całą minutę.'],feel:'Spokój, wolniejsze tętno.',err:'Oddech tylko górną częścią klatki z uniesionymi barkami.'}
+};
 // Plan startowy wbudowany w aplikację; plany od trenera lub od Claude wczytuje się z pliku (Ustawienia → Plany treningowe)
 const DEF_ROUT={w:[["krazenia", 45], ["goblet", 60], ["koci", 45], ["openbook", 60], ["mostek", 45], ["aparty", 45], ["wykrok", 60]],s:[["zginacze", 60], ["pos", 60], ["klatka", 60], ["najszerszy", 45], ["dziecko", 45], ["oddech", 60]]};
 const BUILTIN=[{type:'dziennik-plan',v:1,id:'start',name:'Plan startowy',sub:'Całe ciało, 3 dni',dayPrefix:'Dzień ',weeks:4,
@@ -325,7 +356,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-12-02a';
+const VER='2026-12-02b';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -754,6 +785,15 @@ function vStart(v,base){const l=lastFor(base);if(!l||lastFor(v))return '';const 
 // ---------- rozgrzewka i rozciąganie ----------
 let rt=null, rtInt=null;
 const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+// opis krok po kroku i animacja ruchu (tylko dla ruchów z listy aplikacji; własne ruchy z planu mają sam tekst)
+let mvOpen=new Set();
+function moveHas(m){const k='w_'+m;return !!(MOVES[m]&&MVNAME[k]&&MOVES[m][0]===MVNAME[k])}
+function moveHelp(m){
+  if(!moveHas(m))return '';
+  const k='w_'+m, x=MOVEX[m], an=ANIM[k]?moveAnim(MVNAME[k]):'';
+  return `<div class="mvhelp">${an}${x?`<ol class="mvhow">${x.how.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
+    <p class="meta"><b>Co czujesz:</b> ${esc(x.feel)}<br><b>Uważaj:</b> ${esc(x.err)}</p>`:''}</div>`;
+}
 function routineCard(kind,plan,day,post){
   const steps=ROUT[plan][day][kind], total=steps.reduce((a,x)=>a+x[1],0);
   const dayName=PLANS[plan].name+', trening '+PLANS[plan].days[day].name;
@@ -768,11 +808,12 @@ function routineCard(kind,plan,day,post){
       <h3 class="step">${MOVES[m][0]}</h3><p>${MOVES[m][1]}</p>
       <div class="clock" id="rt-left">${mmss(left)}</div>
       <div class="bar"><i id="rt-bar" style="width:${100-left/sec*100}%"></i></div>
+      <div class="row"><button class="go" data-rt="pause">${rt.paused?'Wznów':'Pauza'}</button><button class="ghost" data-rt="next">Dalej</button><button class="link" data-rt="stop">Zakończ</button></div>
       ${steps[rt.i+1]?`<p class="meta">Następnie: ${MOVES[steps[rt.i+1][0]][0]}</p>`:''}
-      <div class="row"><button class="go" data-rt="pause">${rt.paused?'Wznów':'Pauza'}</button><button class="ghost" data-rt="next">Dalej</button><button class="link" data-rt="stop">Zakończ</button></div></section>`;
+      <div aria-live="off">${moveHelp(m)}</div></section>`;
   }
-  return `<details class="routine"${post?' open':''}><summary><div><h3>${post?'Rozciąganie po treningu':title}, ${Math.round(total/60)} min</h3>${post?`<span class="meta">${esc(dayName)}</span>`:''}</div><button class="go" data-rt="start" data-id="${id}">Start</button></summary>
-    <ol>${steps.map(([m,t])=>`<li>${MOVES[m][0]}, ${t} s<span>${MOVES[m][1]}</span></li>`).join('')}</ol>
+  return `<details class="routine"${post||[...mvOpen].some(k=>k[0]===kind)?' open':''}><summary><div><h3>${post?'Rozciąganie po treningu':title}, ${Math.round(total/60)} min</h3>${post?`<span class="meta">${esc(dayName)}</span>`:''}</div><button class="go" data-rt="start" data-id="${id}">Start</button></summary>
+    <ol>${steps.map(([m,t])=>{const o=mvOpen.has(kind+m);return `<li>${MOVES[m][0]}, ${t} s<span>${MOVES[m][1]}</span>${moveHas(m)?`<button class="link mvbtn" data-mv="${kind+m}" aria-expanded="${o}">${o?'Zwiń':'Jak to zrobić? Opis i animacja'}</button>${o?moveHelp(m):''}`:''}</li>`}).join('')}</ol>
     ${post?'<button class="link" data-rt="skip">Pomiń</button>':''}</details>`;
 }
 let wl=null, wlWarned=false, ac=null;
@@ -947,7 +988,7 @@ function bodyMap(p,s){
 }
 let infoOpen=new Set();
 function infoBox(name,key){
-  const g=G[name]; if(!g)return '';
+  const g=GX(name); if(!g)return '';
   const [p,s,d,u]=g;
   if(!infoOpen.has(key))return `<button class="infomini" data-info="${esc(key)}" aria-label="Pokaż opis ćwiczenia ${esc(name)}">
     <span class="mini">${bodyMap(p,s)}</span><span><b>Mocno:</b> ${p.map(m=>ML[m]).join(', ')}<br><u>Jak wykonać? Dotknij, aby rozwinąć</u></span></button>`;
@@ -1370,7 +1411,7 @@ function propGeom(k,J,a,name,f,key,j=''){
 function animView(name,key,vw,TL,frame,mode,smp){
   if(vw==='eye')return {h:eyeView(name,key,TL,smp||{P:animPoses(key)[0],f:0,cache:{}}),bx:[-64,-48,64,48]};
   const a=ANIM[key], [PA0,PB0]=animPoses(key), still=!!frame&&!smp; let PA=PA0,PB=PB0; if(smp){PA=PB=smp.P;frame='S'}
-  const _u=0, g=G[name], [p,s]=g, V=VIEWS[vw].p, bx=[1e9,1e9,-1e9,-1e9];
+  const _u=0, g=GX(name), [p,s]=g, V=VIEWS[vw].p, bx=[1e9,1e9,-1e9,-1e9];
   const grow=(q,r=0)=>{bx[0]=Math.min(bx[0],q[0]-r);bx[1]=Math.min(bx[1],q[1]-r);bx[2]=Math.max(bx[2],q[0]+r);bx[3]=Math.max(bx[3],q[1]+r)};
   const col=part=>{const m=PARTM[part]||[];return m.some(x=>p.includes(x))?'var(--accent)':m.some(x=>s.includes(x))?'var(--musc2)':'var(--body2)'};
   const KS=TL.nodes.slice(1).map(()=>'.45 0 .55 1').join(';'), KT=TL.nodes.map(n=>r1(n[0]/TL.T*1000)/1000).join(';');
@@ -1503,7 +1544,7 @@ function animChain(key,K=6){
   return ch.sort((x,y)=>x.cp-y.cp);
 }
 function moveAnim(name,frame){
-  const alts=ANIMALT[name], pick0=alts&&((S.animv||{})[name]), key=alts?(alts.some(x=>x[0]===pick0)?pick0:alts[0][0]):animKeyOf(name), g=G[name]; if(!key||!g||!ANIM[key])return '';
+  const alts=ANIMALT[name], pick0=alts&&((S.animv||{})[name]), key=alts?(alts.some(x=>x[0]===pick0)?pick0:alts[0][0]):animKeyOf(name), g=GX(name); if(!key||!g||!ANIM[key])return '';
   const a=ANIM[key], red=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(red&&!frame)frame='A';
   const TL=animTimeline(a,name), id='an'+(++animUid), mode=(S.animMode==='anat'||(S.animMode==='eye'&&typeof eyeView==='function'))?S.animMode:'sch';
@@ -1938,6 +1979,98 @@ ANIM.blocks=VAR('dead',{pre:{x:48},lift:Object.assign({},ANIM.dead.lift,{y0:19,l
 ANIM.squatP=VAR('squat',{tm:{b:2}});
 ANIM.benchP=VAR('bench',{tm:{b:2},mv:[['W dół:','sztanga na klatkę i zatrzymaj 2 s bez rozluźniania',[],'wr'],['W górę:','wyciśnij z zatrzymania',C_STOPY,'wr']]});
 ANIM.deadP=VAR('dead',{tm:{mid:[.3,2]},mv:[['W górę:','zatrzymaj sztangę 2 s tuż pod kolanami, plecy proste, potem dokończ',C_STOPY,'wr'],['W dół:','biodra w tył, sztanga po nogach',C_BIOT,'wr']]});
+// ---------- rozgrzewka i rozciąganie: animacje ruchów (klucze w_…) ----------
+// Nazwy jak w liście ruchów rozgrzewki i rozciągania; partie do kolorowania na schemacie (mocno, słabiej).
+const MVNAME={w_krazenia:'Krążenia ramion i bioder',w_koci:'Koci grzbiet',w_goblet:'Przysiad goblet z pauzą',w_openbook:'Otwieranie klatki na boku',w_mostek:'Mostek biodrowy',
+  w_aparty:'Rozciąganie gumy przed sobą',w_wykrok:'Wykrok z rotacją',w_hinge:'Skłon biodrowy z kijem',w_zwis:'Zwis na drążku',w_frontrack:'Mobilizacja pozycji front rack',
+  w_zginacze:'Rozciąganie zginaczy bioder',w_slizgi:'Ślizgi ramion po ścianie',w_rotacje:'Rotacje zewnętrzne z gumą',w_pompki:'Pompki na podwyższeniu',w_pos:'Rozciąganie pośladka',
+  w_klatka:'Rozciąganie klatki przy ścianie',w_najszerszy:'Rozciąganie najszerszego grzbietu',w_dziecko:'Pozycja dziecka',w_dwuglowe:'Rozciąganie tyłu uda',
+  w_czworoglowe:'Rozciąganie przodu uda',w_biceps:'Rozciąganie bicepsa',w_oddech:'Spokojny oddech'};
+const MOVEG={'Krążenia ramion i bioder':[['dF','dS'],['glutes']],'Koci grzbiet':[['erect','abs'],[]],'Przysiad goblet z pauzą':[['quads','glutes','add'],['erect']],
+  'Otwieranie klatki na boku':[['pecs','obl'],['dF']],'Mostek biodrowy':[['glutes'],['hams']],'Rozciąganie gumy przed sobą':[['dR','traps'],[]],
+  'Wykrok z rotacją':[['quads','glutes','obl'],['add']],'Skłon biodrowy z kijem':[['hams','glutes'],['erect']],'Zwis na drążku':[['lats','fore'],['traps']],
+  'Mobilizacja pozycji front rack':[['lats','triceps'],['fore']],'Rozciąganie zginaczy bioder':[['quads'],['abs']],'Ślizgi ramion po ścianie':[['traps'],['dS']],
+  'Rotacje zewnętrzne z gumą':[['dR'],[]],'Pompki na podwyższeniu':[['pecs','triceps'],['dF']],'Rozciąganie pośladka':[['glutes'],[]],
+  'Rozciąganie klatki przy ścianie':[['pecs'],['dF']],'Rozciąganie najszerszego grzbietu':[['lats'],['triceps']],'Pozycja dziecka':[['erect'],['lats','glutes']],
+  'Rozciąganie tyłu uda':[['hams'],['calves']],'Rozciąganie przodu uda':[['quads'],[]],'Rozciąganie bicepsa':[['biceps'],['pecs','dF']],'Spokojny oddech':[['abs'],[]]};
+function GX(n){return G[n]||MOVEG[n]}
+const WALL=(x0,x1,z0,z1)=>['box',x0,x1,0,95,z0,z1];
+Object.assign(ANIM,{
+  w_krazenia:{v:['side','front'],A:AN({ua:180,uab:10,fa:180,fab:10}),B:AN({ua:2,uab:14,fa:2,fab:14}),an:['an',[50,0]],pr:[],
+    su:[['Stań w lekkim rozkroku, kolana lekko ugięte',C_STOPY]],
+    mv:[['W górę:','proste ręce dużym łukiem przed sobą nad głowę',[],'wrL'],['W dół:','i dalej w dół; kilka kół w przód i w tył, potem koła biodrami',[],'wrL']]},
+  w_koci:{v:['side','top'],A:AN({t:94,pt:-6,lf:-14,tf:-12,nf:-22,th:180,sh:270,toe:'ball',thb:3,shb:0,hold:{abs:[57,1.2],w:9,pole:[-1,0,1]}}),
+    B:AN({t:44,pt:8,lf:16,tf:22,nf:34,th:180,sh:270,toe:'ball',thb:3,shb:0,hold:{abs:[57,1.2],w:9,pole:[-1,0,1]}}),an:['kn',[30,4]],fl:1,carry0:1,pr:[],
+    su:[['Klęk podparty: dłonie pod barkami, kolana pod biodrami',[]]],
+    mv:[['Łuk:','z wdechem plecy w dół, klatka do przodu',[],'sh'],['Koci grzbiet:','z wydechem plecy w górę, broda do klatki',[],'sh']]},
+  w_goblet:Object.assign({},ANIM.goblet,{tm:{b:2.5},mv:[['W dół:','zejdź nisko i zatrzymaj się 2–3 s, łokcie rozpychają kolana',C_KOL,'hp'],['W górę:','wstań spokojnie',C_STOPY,'hp']]}),
+  w_openbook:{v:['front','top'],A:AN({roll:-90,t:90,th:180,sh:270,thb:0,shb:0,ft:270,ua:180,uab:0,fa:180,fab:0,ua2:180,uab2:0,fa2:180,fab2:0}),
+    B:AN({roll:-90,t:90,yaw:45,th:180,sh:270,thb:0,shb:0,ft:270,ua:180,uab:145,fa:180,fab:145,ua2:180,uab2:45,fa2:180,fab2:45}),
+    K:[[.5,AN({roll:-90,t:90,yaw:20,th:180,sh:270,thb:0,shb:0,ft:270,ua:180,uab:90,fa:180,fab:90,ua2:180,uab2:20,fa2:180,fab2:20})]],an:['hp',[50,13]],fl:1,carry0:1,pr:[],
+    su:[['Leżysz na boku, biodra i kolana zgięte pod kątem prostym, ręce proste przed sobą',[]]],
+    mv:[['Otwórz:','górna ręka łukiem nad sobą na drugą stronę, wzrok za dłonią, kolana razem',[],'wrL'],['Zamknij:','wróć powoli',[],'wrL']]},
+  w_mostek:{v:['side','top'],A:AN({t:-90,ua:96,fa:96,uab:8,fab:8,ft:90,feet:{abs:[78,0],w:8,pole:[1,1,.3]}}),
+    B:AN({at:[52,20],t:-118,ua:104,fa:104,uab:8,fab:8,ft:90,feet:{abs:[78,0],w:8,pole:[1,1,.3]}}),an:['hp',[50,5]],fl:1,pr:[],
+    su:[['Leżysz na plecach, stopy blisko pośladków, ręce wzdłuż tułowia',[]]],
+    mv:[['W górę:','wypchnij biodra, ściśnij pośladki na 1–2 s',[],'hp'],['W dół:','opuść powoli',[],'hp']]},
+  w_aparty:{v:['top','front'],A:AN({ua:90,uab:4,fa:90,fab:4}),B:AN({ua:90,uab:84,fa:90,fab:86,scR:1}),an:['an',[50,0]],pr:[],
+    su:[['Stań prosto, proste ręce przed sobą na wysokości barków',C_STOPY]],
+    mv:[['Rozciągnij:','ręce na boki, ściągnij łopatki',C_LOP,'wrL'],['Wróć:','powoli, guma cały czas napięta',[],'wrL']]},
+  w_wykrok:{v:['side','front'],A:AN({t:14,at:[54,24.3],uab:12,fab:2,ftb:10,toe2:'ball',ftb2:0,feet:{L:[70,0,6],R:[36,4,-6],poleL:[1,0,0],poleR:[0,-1,0]},ua2:150,fa2:150,ua:150,fa:150}),
+    B:AN({t:14,yaw:-40,at:[54,24.3],uab:12,fab:2,ftb:10,toe2:'ball',ftb2:0,feet:{L:[70,0,6],R:[36,4,-6],poleL:[1,0,0],poleR:[0,-1,0]},ua:0,uab:40,fa:0,fab:40,ua2:150,fa2:150}),
+    an:['hp',[54,24.3]],pr:[],
+    su:[['Długi krok do przodu, tylne kolano nisko',C_STOPY],['Łokieć po stronie przedniej nogi w dół przy stopie',[]]],
+    mv:[['Obrót:','ta sama ręka w górę, tułów się obraca, wzrok za dłonią',[],'wrL'],['Powrót:','ręka w dół; potem zmień nogę',[],'wrL']]},
+  w_hinge:Object.assign({},ANIM.hinge,{pr:[],gd:null,su:[['Stań prosto, stopy na szerokość bioder, kij wzdłuż pleców: dotyka głowy, łopatek i krzyża',C_STOPY]],mv:[['Skłon:','biodra do tyłu, plecy proste (kij przy głowie, łopatkach i krzyżu)',C_BIOT,'hp'],['Powrót:','biodra do przodu',[],'hp']]}),
+  w_zwis:Object.assign({},ANIM.pullup,{B:AN(Object.assign({},ANIM.pullup.A,{scR:1})),tm:{b:2},
+    su:[['Chwyt nachwytem trochę szerzej niż barki, pełny zwis',[]]],mv:[['Aktywnie:','ściągnij łopatki w dół, łokcie proste',[],'sh'],['Luźno:','rozluźnij i powtórz; ok. 20 s',[],'sh']]}),
+  w_frontrack:Object.assign({},ANIM.fsquat,{pr:[['hbar','sh',[5,1]]],B:AN(Object.assign({},ANIM.fsquat.A,{hold:{j:'sh',o:[5,1],w:12,pole:[1,1.4,.35]}})),tm:{b:2},
+    su:[['Gryf lub kij na przednich barkach, palce pod gryfem',C_STOPY]],mv:[['Łokcie w górę:','unoś łokcie wysoko, klatka w górze, przytrzymaj',[],'elL'],['W dół:','opuść łokcie',[],'elL']]}),
+  w_zginacze:{v:['side','front'],A:AN({t:0,at:[47,25],uab:10,fab:4,ftb:10,toe2:'ball',ftb2:0,feet:{L:[71,0,6],R:[17,1.5,-6],poleL:[1,0,0],poleR:[0,-1,0]}}),
+    B:AN({t:-4,pt:-8,at:[53,24],uab:10,fab:4,ftb:10,toe2:'ball',ftb2:0,feet:{L:[71,0,6],R:[17,1.5,-6],poleL:[1,0,0],poleR:[0,-1,0]}}),an:['hp',[47,25]],pr:[],tm:{b:3},
+    su:[['Klęk jednonóż: tylne kolano na macie, przednie kolano nad kostką',[]]],
+    mv:[['Do przodu:','podwiń miednicę i przesuń biodra lekko do przodu',[],'hp'],['Powrót:','rozluźnij; połowa czasu na stronę',[],'hp']]},
+  w_slizgi:{v:['front','side'],A:AN({ua:2,uab:88,fa:0,fab:0,scR:.5}),B:AN({ua:2,uab:28,fa:0,fab:24}),an:['an',[50,0]],pr:[],st:[WALL(39,42,-30,30)],
+    su:[['Plecami do ściany, łokcie i dłonie na ścianie (litera W)',C_STOPY]],
+    mv:[['W górę:','przesuwaj ręce do litery Y, nie odrywając ich od ściany',[],'wrL'],['W dół:','wróć do W, łopatki w dół',[],'wrL']]},
+  w_rotacje:{v:['top','front'],A:AN({ua:180,uab:11,fa:90,fab:0,uab2:9,fa2:180,fab2:9}),B:AN({ua:180,uab:11,fa:90,fab:72,uab2:9,fa2:180,fab2:9}),an:['an',[50,0]],pr:[],
+    su:[['Stań bokiem do gumy, łokieć przy tułowiu zgięty pod kątem prostym',C_STOPY]],
+    mv:[['Na zewnątrz:','obracaj przedramię na zewnątrz, łokieć przy boku',[],'wrL'],['Powrót:','powoli; połowa czasu na rękę',[],'wrL']]},
+  w_pompki:{v:['side','top'],A:AN({t:50,th:230,sh:230,toe:'ball',ftb:0,thb:2,shb:0,hold:{abs:[92,22],w:13,pole:[-1,0,1]}}),
+    B:AN({t:62,th:242,sh:242,toe:'ball',ftb:0,thb:2,shb:0,hold:{abs:[92,22],w:13,pole:[-1,.3,.8]}}),an:['to',[18,0]],carry0:1,pr:[],st:[['box',84,112,0,20.5,-16,16]],
+    su:[['Dłonie na ławce trochę szerzej niż barki, ciało w jednej linii',[...C_BRZ]]],
+    mv:[['W dół:','klatka do ławki, łokcie ok. 45° od tułowia',[],'sh'],['W górę:','wypchnij się spokojnie',[],'sh']]},
+  w_pos:{v:['side','top'],A:AN({t:-90,ua:96,fa:96,uab:10,fab:10,ft:90,feet:{abs:[78,0],w:8,pole:[1,1,.3]}}),
+    B:AN({t:-90,ua:40,fa:40,uab:14,fab:14,th:10,sh:100,thb:0,shb:-10,th2:20,sh2:120,thb2:40,shb2:-70,ft:90}),an:['hp',[50,5]],fl:1,pr:[],tm:{b:3},
+    su:[['Leżysz na plecach, kostka jednej nogi na kolanie drugiej',[]]],
+    mv:[['Przyciągnij:','chwyć udo dolnej nogi i przyciągaj obie nogi do klatki',[],'knL'],['Rozluźnij:','połowa czasu na stronę',[],'knL']]},
+  w_klatka:{v:['top','front'],A:AN({ua:2,uab:88,fa:0,fab:0,ua2:180,uab2:12,fa2:180,fab2:12}),B:AN({yaw:-35,ua:93,uab:138,fa:174,fab:177,ua2:180,uab2:12,fa2:180,fab2:12}),an:['an',[50,0]],pr:[],st:[WALL(40,66,31,34)],tm:{b:3},
+    su:[['Bokiem do ściany, przedramię na ścianie, łokieć na wysokości barku',C_STOPY]],
+    mv:[['Obrót:','obracaj tułów powoli od ściany',[],'sh'],['Powrót:','rozluźnij; połowa czasu na stronę',[],'sh']]},
+  w_najszerszy:{v:['side','top'],A:AN({t:84,th:180,sh:270,toe:'ball',thb:3,shb:0,hold:{abs:[68,34],w:5,pole:[0,-1,.3]}}),
+    B:AN({t:94,nf:10,th:158,sh:270,toe:'ball',thb:3,shb:0,hold:{abs:[68,34],w:5,pole:[0,-1,.3]}}),an:['kn',[30,4]],fl:1,carry0:1,pr:[],st:[['box',58,88,0,18,-15,15]],tm:{b:3},
+    su:[['Klęknij przed ławką, łokcie na ławce, dłonie razem',[]]],
+    mv:[['W dół:','cofaj biodra do pięt, klatka między ramiona',[],'hp'],['Powrót:','spokojny oddech',[],'hp']]},
+  w_dziecko:{v:['side','top'],A:AN({t:30,th:113,sh:270,toe:'point',thb:22,shb:0,ua:60,fa:60,uab:8,fab:8}),
+    B:AN({t:100,nf:28,th:113,sh:270,toe:'point',thb:22,shb:0,ua:96,fa:96,uab:8,fab:8}),an:['kn',[40,4]],fl:1,pr:[],tm:{b:4},
+    su:[['Klęknij i usiądź na piętach, kolana trochę szerzej',[]]],
+    mv:[['W dół:','ręce daleko przed siebie, czoło w dół, plecy luźno',[],'hp'],['Oddech:','spokojnie, w tej pozycji',[],'hp']]},
+  w_dwuglowe:{v:['side','top'],A:AN({t:-90,th:45,sh:45,th2:90,sh2:90,ft:30,ft2:0,ua:96,fa:96,uab:10,fab:10}),B:AN({t:-90,th:-4,sh:-4,th2:90,sh2:90,ft:-60,ft2:0,ua:96,fa:96,uab:10,fab:10}),
+    an:['hp',[50,5]],fl:1,pr:[],tm:{b:3},
+    su:[['Leżysz na plecach, druga noga prosto na podłodze',[]]],
+    mv:[['W górę:','unoś prostą nogę, aż poczujesz rozciąganie',[],'anL'],['Rozluźnij:','połowa czasu na stronę',[],'anL']]},
+  w_czworoglowe:{v:['side','top'],A:AN({roll:-90,t:90,th:270,sh:270,ft:180,ua:272,fa:272,uab:14,fab:14,ua2:96,fa2:60,uab2:0,fab2:0}),
+    B:AN({roll:-90,t:90,th:270,sh:68,ft:70,th2:270,sh2:270,ft2:180,ua:293,fa:291,uab:-2,fab:-2,ua2:96,fa2:60,uab2:0,fab2:0}),an:['hp',[50,13]],fl:1,carry0:1,pr:[],tm:{b:3},
+    su:[['Leżysz na boku, dolna ręka pod głową',[]]],
+    mv:[['Przyciągnij:','górną ręką pięta do pośladka, kolana obok siebie',[],'anL'],['Rozluźnij:','połowa czasu na stronę',[],'anL']]},
+  w_biceps:{v:['top','front'],A:AN({ua:258,uab:50,fa:258,fab:50,ua2:180,uab2:12,fa2:180,fab2:12}),B:AN({yaw:30,ua:183,uab:78,fa:30,fab:93,ua2:180,uab2:12,fa2:180,fab2:12}),an:['an',[50,0]],pr:[],st:[WALL(10,60,35,38)],tm:{b:3},
+    su:[['Bokiem do ściany, prosta ręka za tobą, dłoń na ścianie, kciuk w dół',C_STOPY]],
+    mv:[['Obrót:','obracaj tułów powoli od ściany',[],'sh'],['Powrót:','rozluźnij; połowa czasu na rękę',[],'sh']]},
+  w_oddech:{v:['side','top'],A:AN({t:-90,ua:96,fa:96,uab:12,fab:12,ft:90,feet:{abs:[78,0],w:9,pole:[1,1,.3]}}),
+    B:AN({t:-90,tf:-4,ua:96,fa:96,uab:12,fab:12,ft:90,feet:{abs:[78,0],w:9,pole:[1,1,.3]}}),an:['hp',[50,5]],fl:1,pr:[],tm:{d:4,b:0,u:6},
+    su:[['Leżysz na plecach, nogi ugięte, ręce luźno',[]]],
+    mv:[['Wdech:','nosem ok. 4 s, brzuch unosi się pierwszy',[],'tm'],['Wydech:','ok. 6 s, rozluźnij barki i szczękę',[],'tm']]}
+});
 // nogi sprzętu stoją na podłodze (linia podłogi na wysokości -3)
 {const seen=new Set();Object.values(ANIM).forEach(a=>(a.st||[]).forEach(e=>{if(seen.has(e))return;seen.add(e);if(e[0]==='box'&&e[3]===0)e[3]=-3;if(e[0]==='line'&&e[1][1]===0)e[1][1]=-3}))}
 const PATANIM={squat:'squat',squatM:'hack',uni:'split',dead:'dead',hinge:'hinge',glute:'thrust',addu:'addu',bench:'bench',close:'cbench',ohp:'ohp',lat:'lat',rear:'revfly',vpull:'pullup',hpull:'row',curl:'curl',ext:'ext',ham:'legcurl',core:'deadbug',rot:'chop',cond:'rope'};
@@ -2035,6 +2168,8 @@ const NAMEANIM={'Front squat':'fsquat','Przysiad z pauzą':'squatP','Przysiad go
   'Bayesian curl':'bayes','Francuz z przenoszeniem':'french','Ab wheel':'abwheel','Unoszenie nóg w zwisie':'legraise','Hollow body':'hollow','Brzuszki skośne':'oblq'};
 
 // ćwiczenia z kilkoma wersjami sprzętu: przełącznik w opisie
+// ruchy rozgrzewki i rozciągania: nazwa → animacja
+Object.entries(MVNAME).forEach(([k,n])=>{NAMEANIM[n]=k});
 const ANIMALT={'Uginanie podudzi':[['legcurl','Leżąc'],['legcurlS','Siedząc']],'Uginanie podudzi leżąc':[['legcurl','Leżąc'],['legcurlS','Siedząc']],'Uginanie podudzi siedząc':[['legcurlS','Siedząc'],['legcurl','Leżąc']]};
 
 Object.assign(ANIMSUB,{"landmine":[3.5]});
@@ -2410,7 +2545,7 @@ function anatBody(c){
 const FANSUB={pecs:[['Piersiowy większy, część obojczykowa',0,1],['Piersiowy większy, część mostkowa',2,6]],lats:[['Najszerszy grzbietu, włókna dolne',0,3],['Najszerszy grzbietu, włókna górne',4,6]],
   traps:[['Czworoboczny, część górna',0,1],['Czworoboczny, część środkowa',2,3],['Czworoboczny, część dolna',4,6]],glutes:[['Pośladkowy wielki, włókna górne',0,2],['Pośladkowy wielki, włókna dolne',3,6]]};
 function anatTable(name,key){
-  const a=ANIM[key], g=G[name]; if(!a||!g)return '';
+  const a=ANIM[key], g=GX(name); if(!a||!g)return '';
   const [p,s]=g, [PA,PB]=animPoses(key), gr=gripOf(name), hang=/^(dead|hinge|squat|glute)$/.test(patOf(name)||''), FA=anatFrames(PA,a.sup,gr[0],hang), FB=anatFrames(PB,a.sup,gr[1],hang);
   const syn=new Set(MSYN[patOf(name)]||[]), work=(m,id)=>p.includes(m)?1:s.includes(m)?2:syn.has(id)?3:0, cuffIso=id=>/^(supra|infra|tmin|subsc)$/.test(id)&&!/^(rear|lat)$/.test(patOf(name)||'');
   const len=q=>q.slice(1).reduce((t,x,i)=>t+len3(sub3(x,q[i])),0);
@@ -3132,6 +3267,7 @@ $('#view').addEventListener('click',async e=>{
   if(t.dataset.animmode){S.animMode=t.dataset.animmode;save();return render()}
   if(t.dataset.animvar){const [n,k]=t.dataset.animvar.split('|');S.animv=Object.assign(S.animv||{},{[n]:k});save();return render()}
   if(t.dataset.info){const k=t.dataset.info;infoOpen.has(k)?infoOpen.delete(k):infoOpen.add(k);return render()}
+  if(t.dataset.mv){const k=t.dataset.mv;mvOpen.has(k)?mvOpen.delete(k):mvOpen.add(k);return render()}
   if(t.dataset.startnow){markStart();return toast('Zegar treningu włączony')}
   if(t.dataset.swapopen){swapOpen=+t.dataset.swapopen;return render()}
   if(t.dataset.swapx){swapOpen=null;return render()}

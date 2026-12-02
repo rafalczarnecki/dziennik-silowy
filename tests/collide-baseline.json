@@ -5,5 +5,11 @@
  "bulg": 0.4,
  "dip": 0.9,
  "oblq": 0.7,
- "chop": 1.8
+ "chop": 1.8,
+ "w_goblet": 2.8,
+ "w_pos": 3.1,
+ "w_klatka": 2.5,
+ "w_dziecko": 2.3,
+ "w_czworoglowe": 2.6,
+ "w_biceps": 2.6
 }
