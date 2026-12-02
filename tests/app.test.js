@@ -467,6 +467,36 @@ test('Widok 3D: maszyny — każda maszyna i wyciąg ma swój model',async()=>{
   eq(A.errs,[]);
 });
 
+// sztuczne nagranie z animacji wzorca: punkty sylwetki w pikselach, jak z MediaPipe
+function synth(w,R,{reps=3,depth=1,fc=1,head=0,lean=0,fps=15}={}){const fr=[];let t=0;
+  const img=p=>[400+fc*p[0]*5,900-p[1]*5,1];
+  const pose=f=>{const J=w.v3dAtF(R.D,f),rot=(p,c,a)=>{const s=Math.sin(a*Math.PI/180),k=Math.cos(a*Math.PI/180),d=[p[0]-c[0],p[1]-c[1]];return [c[0]+d[0]*k-d[1]*s,c[1]+d[0]*s+d[1]*k,0]};
+    const sh=rot(J.shL,J.hpL,-lean*f),hd=rot(v3(J.hd,sub3(sh,J.shL)),sh,head),el=v3(J.elL,sub3(sh,J.shL)),wr=v3(J.wrL,sub3(sh,J.shL));
+    const L=new Array(33).fill(null).map(()=>img(hd));const set=(ix,p)=>ix.forEach(i=>L[i]=img(p));
+    set([0],v3(hd,[4,0,0]));set([7,8],hd);set([11,12],sh);set([13,14],el);set([15,16],wr);set([23,24],J.hpL);set([25,26],J.knL);set([27,28],J.anL);set([29,30],v3(J.anL,[-3,-1,0]));set([31,32],J.toL);return L};
+  const v3=(p,q)=>[p[0]+q[0],p[1]+q[1],0],sub3=(p,q)=>[p[0]-q[0],p[1]-q[1],0];
+  for(let i=0;i<fps;i++){fr.push({t,lm:pose(0),w:null});t+=1/fps}
+  for(let r=0;r<reps;r++)for(let i=0;i<45;i++){const f=depth*(1-Math.cos(i/45*2*Math.PI))/2;fr.push({t,lm:pose(f),w:null});t+=1/fps}
+  for(let i=0;i<fps;i++){fr.push({t,lm:pose(0),w:null});t+=1/fps}
+  return fr}
+test('Porównanie z nagraniem: powtórzenia, zakres, tułów, głowa, kierunek kamery',async()=>{
+  const A=app(base({profile:'Wzrost 189 cm'}));await wait(50);const w=A.w;
+  const run=(n,o)=>{const R=w.cmpRef(n);return w.cmpAnalyze(synth(w,R,o),R,{profile:'Wzrost 189 cm'})},bad=r=>r.notes.filter(x=>x.w).map(x=>x.t).join(' | ');
+  const sq=run('Przysiad');eq(sq.reps.length,3,'przysiad: 3 powtórzenia');ok(!/Niepełny|pochylony|Głowa|Broda/.test(bad(sq)),'wzorzec bez uwag: '+bad(sq));
+  ok(sq.R.keys.includes('knee')&&sq.R.keys.includes('trunk'),'przysiad: kolano i tułów '+sq.R.keys);
+  const left=run('Przysiad',{fc:-1});eq([left.reps.length,left.fc],[3,-1],'nagranie z drugiej strony');ok(!/Niepełny|Głowa/.test(bad(left)),bad(left));
+  ok(/Niepełny zakres: kolano/.test(bad(run('Przysiad',{depth:.55}))),'płytki przysiad');
+  ok(/Głowa odchylona/.test(bad(run('Przysiad',{head:25}))),'głowa w tył');ok(/Broda opuszczona/.test(bad(run('Przysiad',{head:-25}))),'broda w dół');
+  ok(/Tułów bardziej pochylony/.test(bad(run('Przysiad',{lean:20}))),'pochylenie tułowia');
+  const dl=run('Martwy ciąg klasyczny');eq(dl.reps.length,3,'martwy ciąg: 3 powtórzenia');ok(!/Niepełny|Głowa|Broda|Sztanga/.test(bad(dl)),'martwy ciąg wzorzec: '+bad(dl));
+  const bp=run('Wyciskanie touch and go');eq(bp.reps.length,3,'wyciskanie: 3 powtórzenia');ok(bp.R.keys.includes('elbow'),'wyciskanie: łokieć');
+  const pu=run('Podciąganie nachwytem');eq(pu.reps.length,3,'podciąganie: 3 powtórzenia');
+  ok(/Nie widać sylwetki/.test(w.cmpAnalyze([{t:0,lm:null}],w.cmpRef('Przysiad')).err),'brak sylwetki');
+  ['pose.js','pose_solution_simd_wasm_bin.wasm','pose_solution_wasm_bin.wasm','pose_solution_packed_assets.data','pose_web.binarypb','pose_landmark_full.tflite','LICENSE-mediapipe.txt'].forEach(f=>ok(fs.existsSync(path.join(__dirname,'..','pose',f)),'plik pose/'+f));
+  ok(/data-cmpopen="Przysiad"/.test(w.moveAnim('Przysiad')),'przycisk Porównaj z nagraniem');
+  eq(A.errs,[]);
+});
+
 (async()=>{
   const only=process.argv[2];
   for(const [n,f] of tests){if(only&&!n.includes(only))continue;

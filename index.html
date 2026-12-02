@@ -239,6 +239,19 @@ p.note{font-size:14px;color:var(--muted)}
 .v3d-note{font-size:13px;color:var(--muted);margin:6px 0 0}
 .v3d-leg{margin:6px 0 0}.v3d-leg[hidden]{display:none}
 body.v3d-open{overflow:hidden}
+.cmp-body{flex:1;min-height:0;overflow:auto;padding-bottom:12px}
+.cmp-body .card{margin-top:10px}.cmp .muted{color:var(--muted);font-size:14px;margin:8px 0}.cmp .warn{color:var(--accent);font-weight:600}
+.cmp-tips{margin:0 0 8px;padding-left:20px;line-height:1.45}
+.cmp-st{position:relative;height:min(58vh,520px);background:#000;border-radius:12px;overflow:hidden}
+.cmp-st video{width:100%;height:100%;object-fit:contain;display:block}
+.cmp-st canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cmp-prog{margin:8px 0;font-weight:600}
+#cmp-s{width:100%;margin:8px 0 0}
+.cmp .v3d-ctl [aria-pressed="false"]:not([data-cmp=slow]){opacity:.55;text-decoration:line-through}
+.cmp-notes{margin:0;padding-left:20px;line-height:1.45}.cmp-notes li{margin:4px 0}
+.cmp-notes li.bad{color:var(--accent);font-weight:600}.cmp-notes li.good{color:var(--done)}
+.cmp-ch{width:100%;height:auto;display:block}
+.cmp-tab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.cmp-tab th,.cmp-tab td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}.cmp-tab th:first-child,.cmp-tab td:first-child{text-align:left}
 body.v3d-open>*:not(.v3d){visibility:hidden} /* strona pod widokiem 3D nie jest rysowana */
 </style>
 </head>
@@ -371,7 +384,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-12-02k';
+const VER='2026-12-02l';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1615,7 +1628,7 @@ function moveAnim(name,frame){
   const list=`<ol class="mvsteps">${su.map(([t],i)=>`<li${kf([TL.steps[i]])}><b>${i+1}</b>${esc(t)}</li>`).join('')}</ol>`
     +(mv.length?`<p class="mvh">Ruch</p><ul class="mvphase">${mv.map(([lab,t],i)=>`<li${kf(i?TL.p2:TL.p1)}><b>${esc(lab)}</b> ${esc(t)}</li>`).join('')}</ul>`:'')
     +(TL.cues.length?`<p class="mvh">Na co zwrócić uwagę</p><ul class="mvphase">${TL.cues.map(w=>`<li${kf([[w.s,w.e]])}>${esc(cueTxt(a.cue[w.i].t,name))}</li>`).join('')}</ul>`:'');
-  const ctr=frame?'':`<div class="row mvctl"><button class="link" data-animfull="${id}">Pełny ekran</button><button class="link" data-animpause="${id}">Pauza</button><button class="link" data-animrestart="${id}">Od początku</button><button class="link" data-v3dopen="${esc(name)}">Widok 3D</button></div>`;
+  const ctr=frame?'':`<div class="row mvctl"><button class="link" data-animfull="${id}">Pełny ekran</button><button class="link" data-animpause="${id}">Pauza</button><button class="link" data-animrestart="${id}">Od początku</button><button class="link" data-v3dopen="${esc(name)}">Widok 3D</button><button class="link" data-cmpopen="${esc(name)}">Porównaj z nagraniem</button></div>`;
   const tabs=alts&&!frame?`<div class="row mvalt">${alts.map(([k,l])=>`<button class="chip" aria-pressed="${k===key}" data-animvar="${esc(name)}|${k}">${l}</button>`).join('')}</div>`:'';
   const modes=frame?'':`<div class="row mvalt"><button class="chip" aria-pressed="${mode==='sch'}" data-animmode="sch">Schemat</button><button class="chip" aria-pressed="${mode==='anat'}" data-animmode="anat">Anatomia</button></div>`;
   const leg=mode==='anat'?`<p class="mleg"><i style="background:var(--m-con)"></i>skraca się pod obciążeniem (koncentrycznie) <i style="background:var(--m-ecc)"></i>wydłuża się pod obciążeniem (ekscentrycznie) <i style="background:var(--m-iso)"></i>napięty, stała długość (izometrycznie) <i style="background:var(--m-rest)"></i>nie pracuje</p>`:'';
@@ -2219,6 +2232,189 @@ function v3dFrame(dt){
   X.ctl.update();X.R.render(X.S3,X.cam);
 }
 function v3dClose(){V3D.on=false;const el=document.getElementById('v3d');if(el)el.hidden=true;document.body.classList.remove('v3d-open')}
+// ---------- porównanie z nagraniem ----------
+// Sylwetka w filmie: MediaPipe Pose (Google, Apache 2.0) działa w przeglądarce, film nie wychodzi z telefonu.
+// Wzorzec: ta sama animacja co w 2D i 3D. Kąty liczone z boku (płaszczyzna strzałkowa), x do przodu, y w górę.
+const CMP={on:false,show:{ref:true,path:true,ang:true}};
+const CMPI={nose:0,ear:[7,8],sh:[11,12],el:[13,14],wr:[15,16],hp:[23,24],kn:[25,26],an:[27,28],he:[29,30],to:[31,32]};
+const CMPLAB={knee:'kolano',hip:'biodro',trunk:'tułów od pionu',elbow:'łokieć',head:'głowa'};
+const CMPED=[['an','kn'],['kn','hp'],['hp','sh'],['sh','hd'],['sh','el'],['el','wr'],['an','to']];
+const cmpAng=(a,b,c)=>{const u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]],d=Math.hypot(u[0],u[1])*Math.hypot(v[0],v[1])||1;return Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/d)))*180/Math.PI};
+// kąty z punktów 2D: tułów od pionu (+ do przodu), głowa względem linii tułowia (+ w tył, − broda w dół)
+function cmpAngles(P){const t=[P.sh[0]-P.hp[0],P.sh[1]-P.hp[1]],h=[P.hd[0]-P.sh[0],P.hd[1]-P.sh[1]];
+  return {knee:cmpAng(P.hp,P.kn,P.an),hip:cmpAng(P.sh,P.hp,P.kn),elbow:cmpAng(P.sh,P.el,P.wr),trunk:Math.atan2(t[0],t[1])*180/Math.PI,
+    head:Math.atan2(t[0]*h[1]-t[1]*h[0],t[0]*h[0]+t[1]*h[1])*180/Math.PI}}
+// wzorzec: 21 pozycji fazy 1 (od pozycji startowej do końcowej)
+function cmpRef(name){const D=v3dData(name);if(!D)return null;
+  const P2=J=>({an:J.anL,kn:J.knL,hp:J.hpL,sh:J.shL,el:J.elL,wr:J.wrL,hd:J.hd,to:J.toL});
+  const S=[];for(let i=0;i<=20;i++)S.push(P2(v3dAtF(D,i/20)));
+  const dy=k=>S[20][k][1]-S[0][k][1],body=Math.abs(dy('sh'))>=Math.abs(dy('hp'))?'sh':'hp',trk=Math.abs(dy(body))>=.5*Math.abs(dy('wr'))?body:'wr'; // punkt ciała, a dłonie tylko gdy ciało stoi w miejscu
+  const mv=k=>Math.max(...S.map(p=>Math.hypot(p[k][0]-S[0][k][0],p[k][1]-S[0][k][1]))),anc=['an','hp','sh'].reduce((b,k)=>mv(k)<mv(b)-1?k:b,'an');
+  const ang=S.map(cmpAngles),ch=k=>Math.abs(ang[20][k]-ang[0][k]);
+  const keys=['knee','hip','elbow'].filter(k=>ch(k)>15).sort((a,b)=>ch(b)-ch(a)).slice(0,2);
+  if(keys.includes('hip')||ch('trunk')>12)keys.push('trunk');keys.push('head');
+  const prog=S.map(p=>(p[trk][1]-S[0][trk][1])/(dy(trk)||1));
+  const bp=D.pr.find(x=>x[0]==='bar'||x[0]==='hex'),barJ=bp&&bp[1]==='sh'?'sh':'wr',barX=S.map(p=>p[barJ][0]),bar=!!bp&&anc==='an';
+  return {name,D,S,trk,dn:dy(trk)<0,anc,ang,keys,prog,bar,barJ,barSpan:(Math.max(...barX)-Math.min(...barX))*1.93}}
+// wzorzec w postępie p (0 start, 1 koniec fazy 1): indeks ułamkowy po monotonicznym postępie
+function cmpRefAt(R,p){const pr=R.prog;let i=0;while(i<19&&pr[i+1]<p)i++;const w=Math.max(0,Math.min(1,(p-pr[i])/((pr[i+1]-pr[i])||1)));
+  const P={};Object.keys(R.S[0]).forEach(k=>P[k]=[0,1].map(j=>R.S[i][k][j]+(R.S[i+1][k][j]-R.S[i][k][j])*w));return P}
+const cmpMed=a=>{const s=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);return s.length?s[s.length>>1]:null};
+const cmpMean=a=>{const s=a.filter(x=>x!=null&&isFinite(x));return s.length?s.reduce((x,y)=>x+y,0)/s.length:null};
+// analiza: frames = [{t, lm:[[x,y,widoczność]×33] w pikselach, w:[[x,y,z]×33] w metrach lub null}]
+function cmpAnalyze(frames,R,opt={}){
+  const F=frames.filter(f=>f.lm);if(F.length<8)return {err:'Nie widać sylwetki w filmie. Nagraj całą postać z boku, w dobrym świetle.'};
+  const vis=s=>cmpMean(F.map(f=>['sh','el','wr','hp','kn','an'].reduce((a,k)=>a+f.lm[CMPI[k][s]][2],0)));
+  const side=vis(0)>=vis(1)?0:1,raw=f=>{const o={};Object.keys(CMPI).forEach(k=>{if(k==='nose')return;const l=f.lm[CMPI[k][side]];o[k==='ear'?'hd':k]=[l[0],l[1],l[2]]});return o};
+  const R0=F.map(raw),fc=Math.sign(cmpMed(R0.map(p=>p.to[0]-p.he[0])))||Math.sign(cmpMed(F.map(f=>f.lm[0][0]-f.lm[CMPI.ear[side]][0])))||1;
+  // wygładzanie: średnia ruchoma z 5 klatek
+  const K=Object.keys(R0[0]),sm=R0.map((_,i)=>{const o={};K.forEach(k=>{o[k]=[0,1].map(j=>{let s=0,n=0;for(let d=-2;d<=2;d++){const q=R0[i+d];if(q&&Math.abs(F[i+d].t-F[i].t)<.4){s+=q[k][j];n++}}return s/n})});return o});
+  const A=sm.map(p=>{const o={};K.forEach(k=>o[k]=[fc*p[k][0],-p[k][1]]);return o}); // x do przodu, y w górę
+  const ang=A.map(cmpAngles);
+  // skala: cm na piksel z goleni (współrzędne 3D w metrach), inaczej z wzrostu w profilu
+  const shinPx=cmpMed(A.map(p=>Math.hypot(p.kn[0]-p.an[0],p.kn[1]-p.an[1])));
+  let cm=cmpMed(F.map((f,i)=>{if(!f.w)return null;const a=f.w[CMPI.kn[side]],b=f.w[CMPI.an[side]];return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])*100/Math.hypot(A[i].kn[0]-A[i].an[0],A[i].kn[1]-A[i].an[1])}));
+  if(!cm){const h=+((String(opt.profile||'').match(/(1[4-9]\d|2[0-2]\d)\s*cm/)||[])[1])||178;cm=h*.25/(shinPx||1)}
+  // postęp ruchu: 0 = pozycja startowa wzorca, 1 = końcowa
+  const y=A.map(p=>p[R.trk][1]),ys=y.slice().sort((a,b)=>a-b),q=f=>ys[Math.min(ys.length-1,Math.floor(f*ys.length))];
+  const y0=R.dn?q(.95):q(.05),y1=R.dn?q(.05):q(.95),rng=Math.abs(y1-y0),p=y.map(v=>(v-y0)/((y1-y0)||1));
+  const trunkPx=cmpMed(A.map(a=>Math.hypot(a.sh[0]-a.hp[0],a.sh[1]-a.hp[1])))||1;
+  const out={side,fc,cm,frames:F,raw:R0,A,ang,p,R,reps:[],notes:[],T:F[F.length-1].t};
+  const shW=cmpMed(F.map(f=>Math.hypot(f.lm[11][0]-f.lm[12][0],f.lm[11][1]-f.lm[12][1])));
+  if(shW/trunkPx>.45)out.notes.push({w:1,t:'Kamera nie stoi z boku (widać oba barki). Kąty mogą być niedokładne: ustaw telefon prostopadle do ciała, na wysokości bioder.'});
+  if(rng<.25*trunkPx){out.notes.unshift({w:1,t:'Nie znalazłem powtórzeń: ruch w filmie jest za mały albo postać jest za daleko.'});return out}
+  // powtórzenia: start (p<0,25) → koniec fazy 1 (p>0,75) → z powrotem
+  let st=0,s=0,b=0;for(let i=0;i<p.length;i++){
+    if(st===0){if(p[i]<.25)s=i;else if(p[i]>.75){st=1;b=i}}
+    else if(st===1){if(p[i]>p[b])b=i;if(p[i]<.25){let e=i;while(e+1<p.length&&p[e+1]<p[e]&&p[e+1]<.25)e++;
+      let s0=s;while(s0>0&&p[s0-1]<p[s0])s0--;if(p[s0]<.25&&b>s0)out.reps.push({s:s0,b,e});st=0;s=e}}}
+  const at=(i,k)=>ang[i][k],tt=i=>F[i].t;
+  out.reps.forEach(r=>{const seg=[];for(let i=r.s;i<=r.e;i++)seg.push(i);
+    const amin=(a,b)=>{let k=a;for(let i=a;i<=b;i++)if(p[i]<p[k])k=i;return k};r.s=amin(r.s,r.b);r.e=amin(r.b,r.e);
+    const lo=Math.max(p[r.s],p[r.e]),hi=p[r.b],th=f=>lo+(hi-lo)*f,ss=seg.filter(i=>i>=r.s&&i<=r.e);
+    const first=f=>ss.find(i=>p[i]>th(f)),last=f=>{let x=null;ss.forEach(i=>{if(p[i]>th(f))x=i});return x};
+    const d0=first(.08),d1=first(.92),u0=last(.92),u1=ss.find(i=>i>u0&&p[i]<th(.08))??r.e;
+    r.tDown=d0!=null&&d1!=null?tt(d1)-tt(d0):null;r.tHold=d1!=null&&u0!=null?tt(u0)-tt(d1):null;r.tUp=u0!=null?tt(u1)-tt(u0):null;
+    r.B={};r.A={};['knee','hip','elbow','trunk','head'].forEach(k=>{r.B[k]=at(r.b,k);r.A[k]=cmpMean([r.s,r.e].map(i=>at(i,k)))});
+    const bx=ss.map(i=>A[i][R.barJ][0]);r.span=(Math.max(...bx)-Math.min(...bx))*cm;r.tConc=R.dn?r.tUp:r.tDown;r.tEcc=R.dn?r.tDown:r.tUp;r.v=r.tConc?Math.abs(y[r.b]-y[r.s])*cm/r.tConc:null});
+  if(!out.reps.length){out.notes.unshift({w:1,t:'Nie znalazłem pełnego powtórzenia. Nagraj całą serię od pozycji startowej.'});return out}
+  cmpNotes(out);return out}
+// uwagi: średnia z powtórzeń w porównaniu ze wzorcem
+function cmpNotes(o){const R=o.R,rA=R.ang[0],rB=R.ang[20],rp=o.reps,N=o.notes,m=(f)=>cmpMean(rp.map(f)),r0=x=>Math.round(x);
+  const lab=k=>CMPLAB[k];
+  R.keys.filter(k=>k!=='trunk'&&k!=='head').forEach(k=>{const sg=Math.sign(rB[k]-rA[k]),uB=m(r=>r.B[k]),uA=m(r=>r.A[k]);
+    const sB=sg*(rB[k]-uB),sA=sg*(uA-rA[k]);
+    if(sB>12)N.push({w:1,t:`Niepełny zakres: ${lab(k)} w końcowej pozycji ${r0(uB)}°, we wzorcu ${r0(rB[k])}°.`});
+    else if(sB<-15)N.push({w:0,t:`Zakres większy niż we wzorcu: ${lab(k)} ${r0(uB)}° (wzorzec ${r0(rB[k])}°). Dobrze, jeśli plecy zostają proste.`});
+    else N.push({ok:1,t:`${lab(k)[0].toUpperCase()+lab(k).slice(1)} w końcowej pozycji ${r0(uB)}° (wzorzec ${r0(rB[k])}°).`});
+    if(sA>12)N.push({w:1,t:`Niepełny powrót: ${lab(k)} w pozycji startowej ${r0(uA)}°, we wzorcu ${r0(rA[k])}°.`})});
+  if(R.keys.includes('trunk')){const X=Math.abs(rA.trunk)>Math.abs(rB.trunk)?'A':'B',rt=X==='A'?rA.trunk:rB.trunk,ut=m(r=>r[X].trunk),d=ut-rt,wh=X==='A'?'w pozycji startowej':'w końcowej pozycji';
+    if(d>10)N.push({w:1,t:`Tułów bardziej pochylony niż we wzorcu o ${r0(d)}° ${wh} (${r0(ut)}° od pionu, wzorzec ${r0(rt)}°).`});
+    else if(d<-10)N.push({w:0,t:`Tułów bardziej wyprostowany niż we wzorcu o ${r0(-d)}° ${wh}.`});
+    else N.push({ok:1,t:`Pochylenie tułowia ${wh} ${r0(ut)}° od pionu, zgodne ze wzorcem.`})}
+  {const d=cmpMean([m(r=>r.B.head)-rB.head,m(r=>r.A.head)-rA.head]);
+    if(d>12)N.push({w:1,t:`Głowa odchylona do tyłu o ok. ${r0(d)}° względem wzorca. Patrz przed siebie, szyja w linii pleców.`});
+    else if(d<-12)N.push({w:1,t:`Broda opuszczona mocniej niż we wzorcu (ok. ${r0(-d)}°). Szyja w linii pleców.`});
+    else N.push({ok:1,t:'Głowa w linii tułowia.'})}
+  if(R.bar&&R.barSpan<10){const s=m(r=>r.span);if(s>R.barSpan+6)N.push({w:1,t:`Sztanga odjeżdża w poziomie o ok. ${r0(s)} cm (we wzorcu ${r0(R.barSpan)} cm). Prowadź ją pionowo nad środkiem stopy.`});else N.push({ok:1,t:`Tor sztangi prawie pionowy (${r0(s)} cm w poziomie).`})}
+  const dn=m(r=>r.tEcc);if(dn!=null&&dn<.8)N.push({w:1,t:`Opuszczanie bardzo szybkie (${dn.toFixed(1)} s). Kontroluj fazę w dół.`});
+  const v=rp.map(r=>r.v).filter(Boolean);if(v.length>=3){const loss=1-v[v.length-1]/Math.max(...v);if(loss>.1)N.push({w:0,t:`Prędkość w górę spadła o ${r0(loss*100)}% od najszybszego do ostatniego powtórzenia (zmęczenie pod koniec serii).`})}
+  N.sort((a,b)=>(b.w||0)-(a.w||0)||(a.ok||0)-(b.ok||0))}
+// --- okno porównania ---
+function cmpUI(){let el=document.getElementById('cmp');if(el)return el;
+  el=document.createElement('div');el.id='cmp';el.className='v3d cmp';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Porównanie z nagraniem');
+  el.innerHTML=`<div class="v3d-top"><b id="cmp-t"></b><button class="ghost" data-cmp="close">Zamknij</button></div><div class="cmp-body" id="cmp-body"></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-cmp]');if(!b)return;const k=b.dataset.cmp,v=document.getElementById('cmp-v');
+    if(k==='close')return cmpClose();
+    if(k==='pick')return document.getElementById('cmp-f').click();
+    if(k==='cancel'){CMP.cancel=true;return}
+    if(k==='play'){if(v.paused){if(v.ended)v.currentTime=0;v.play()}else v.pause();return}
+    if(k==='slow'){v.playbackRate=v.playbackRate===1?.5:1;b.setAttribute('aria-pressed',v.playbackRate!==1);return}
+    if(k==='rep'){const r=CMP.res.reps[+b.dataset.i];v.pause();v.currentTime=CMP.res.frames[r.s].t;return}
+    if(k in CMP.show){CMP.show[k]=!CMP.show[k];b.setAttribute('aria-pressed',CMP.show[k]);cmpDraw();return}
+  });
+  el.addEventListener('change',e=>{if(e.target.id==='cmp-f'&&e.target.files[0])cmpRun(e.target.files[0])});
+  el.addEventListener('input',e=>{if(e.target.id==='cmp-s'){const v=document.getElementById('cmp-v');v.pause();v.currentTime=+e.target.value}});
+  return el}
+function cmpIntro(msg){const B=document.getElementById('cmp-body'),R=CMP.R;
+  B.innerHTML=`${msg?`<p class="warn">${esc(msg)}</p>`:''}<div class="card"><h3>Jak nagrać</h3><ul class="cmp-tips">
+    <li>Telefon z boku, prostopadle do ciała, na wysokości bioder, oparty albo na statywie.</li>
+    <li>Cała sylwetka w kadrze przez całą serię, razem ze stopami i sztangą.</li>
+    <li>Dobre światło, bez innych osób w kadrze. Wystarczy 1 seria, do 2 minut.</li></ul>
+    <p class="muted">Film zostaje w telefonie: rozpoznawanie sylwetki działa w aplikacji, nic nie jest wysyłane. Za pierwszym razem pobiera się model (ok. 16 MB).</p>
+    <button class="primary" data-cmp="pick">Nagraj albo wybierz film</button><input type="file" id="cmp-f" accept="video/*" hidden></div>
+    <p class="muted">Wzorzec: ${esc(R.name)}. Porównuję ${R.keys.map(k=>CMPLAB[k]).join(', ')}${R.bar&&R.barSpan<10?', tor sztangi':''} i tempo.</p>`}
+function cmpOpen(name){const R=cmpRef(name);if(!R)return toast('Brak wzorca dla tego ćwiczenia');
+  const el=cmpUI();CMP.R=R;CMP.on=true;CMP.res=null;document.getElementById('cmp-t').textContent='Porównanie: '+name;el.hidden=false;document.body.classList.add('v3d-open');cmpIntro()}
+function cmpClose(){CMP.on=false;CMP.cancel=true;const el=document.getElementById('cmp');if(el){const v=document.getElementById('cmp-v');if(v){v.pause();if(v.src)URL.revokeObjectURL(v.src)}el.hidden=true}document.body.classList.remove('v3d-open')}
+async function cmpLoad(){if(CMP.pose)return CMP.pose;if(!window.Pose)await v3dScript('pose/pose.js');
+  const p=new Pose({locateFile:f=>'pose/'+f});p.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
+  p.onResults(r=>{CMP.last=r});await p.initialize();CMP.pose=p;return p}
+const cmpSeek=(v,t)=>new Promise(ok=>{let d=0;const f=()=>{if(d)return;d=1;v.removeEventListener('seeked',f);ok()};v.addEventListener('seeked',f);v.currentTime=t;setTimeout(f,2500)});
+async function cmpRun(file){const B=document.getElementById('cmp-body');CMP.cancel=false;
+  B.innerHTML=`<div class="cmp-st"><video id="cmp-v" playsinline muted preload="auto"></video><canvas id="cmp-c"></canvas></div><p class="cmp-prog" id="cmp-p" aria-live="polite">Wczytywanie filmu…</p><div class="row"><button class="ghost" data-cmp="cancel">Przerwij</button></div>`;
+  const v=document.getElementById('cmp-v'),pg=document.getElementById('cmp-p');v.src=URL.createObjectURL(file);
+  try{await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(new Error('nie da się odtworzyć tego filmu'))})}catch(e){return cmpIntro('Nie udało się wczytać filmu: '+e.message+'.')}
+  pg.textContent='Pobieranie modelu rozpoznawania sylwetki (tylko za pierwszym razem)…';
+  let P;try{P=await cmpLoad()}catch(e){return cmpIntro('Nie udało się wczytać modelu. Sprawdź internet i spróbuj ponownie. ('+e.message+')')}
+  const W=v.videoWidth,H=v.videoHeight,dur=Math.min(v.duration||0,120),fps=15,frames=[];
+  if(!W||!dur)return cmpIntro('Ten film ma nieznaną długość albo rozmiar. Spróbuj nagrać go aparatem jeszcze raz.');
+  for(let i=0;i/fps<=dur;i++){if(CMP.cancel||!CMP.on)break;const t=i/fps;await cmpSeek(v,t);CMP.last=null;
+    try{await P.send({image:v})}catch(e){}const r=CMP.last;
+    frames.push(r&&r.poseLandmarks?{t,lm:r.poseLandmarks.map(l=>[l.x*W,l.y*H,l.visibility||0]),w:r.poseWorldLandmarks?r.poseWorldLandmarks.map(l=>[l.x,l.y,l.z]):null}:{t,lm:null});
+    pg.textContent=`Rozpoznawanie sylwetki: ${Math.round(t/dur*100)}%`}
+  if(!CMP.on)return;
+  const res=cmpAnalyze(frames,CMP.R,{profile:S.profile});if(res.err)return cmpIntro(res.err);
+  res.W=W;res.H=H;CMP.res=res;cmpShow()}
+function cmpShow(){const o=CMP.res,R=o.R,B=document.getElementById('cmp-body'),mv=R.D.a.mv||[],l1=(mv[0]&&mv[0][0]||'Faza 1').replace(/:$/,''),l2=(mv[1]&&mv[1][0]||'Faza 2').replace(/:$/,'');
+  const r0=x=>x==null?'–':Math.round(x),s1=x=>x==null?'–':x.toFixed(1).replace('.',','),k0=R.keys[0];
+  const tab=o.reps.length?`<table class="cmp-tab"><thead><tr><th>#</th><th>${esc(CMPLAB[k0])}</th>${R.keys.includes('trunk')&&k0!=='trunk'?'<th>tułów</th>':''}<th>${esc(l1)}</th><th>${esc(l2)}</th>${R.bar&&R.barSpan<10?'<th>tor</th>':''}</tr></thead><tbody>
+    ${o.reps.map((r,i)=>`<tr><td><button class="link" data-cmp="rep" data-i="${i}">${i+1}</button></td><td>${r0(r.B[k0])}°</td>${R.keys.includes('trunk')&&k0!=='trunk'?`<td>${r0(r.B.trunk)}°</td>`:''}<td>${s1(r.tDown)} s</td><td>${s1(r.tUp)} s</td>${R.bar&&R.barSpan<10?`<td>${r0(r.span)} cm</td>`:''}</tr>`).join('')}
+    <tr class="muted"><td>wz.</td><td>${r0(R.ang[20][k0])}°</td>${R.keys.includes('trunk')&&k0!=='trunk'?`<td>${r0(R.ang[20].trunk)}°</td>`:''}<td></td><td></td>${R.bar&&R.barSpan<10?`<td>${r0(R.barSpan)} cm</td>`:''}</tr></tbody></table>`:'';
+  const tg=(k,t)=>`<button class="ghost" data-cmp="${k}" aria-pressed="${CMP.show[k]}">${t}</button>`;
+  B.innerHTML=`<div class="cmp-st"><video id="cmp-v" playsinline muted preload="auto" src="${B.querySelector('#cmp-v').src}"></video><canvas id="cmp-c"></canvas></div>
+    <input type="range" id="cmp-s" min="0" max="${o.T.toFixed(2)}" step="0.02" value="0" aria-label="Chwila filmu">
+    <div class="v3d-ctl"><button class="ghost" data-cmp="play">Odtwórz</button><button class="ghost" data-cmp="slow" aria-pressed="false">Wolno 0,5×</button>${tg('ref','Wzorzec')}${tg('path','Tor')}${tg('ang','Kąty')}</div>
+    <p class="mleg"><i style="background:#fff;outline:1px solid var(--ink)"></i>ty <i style="background:#4ADE80"></i>wzorzec w tej samej chwili ruchu <i style="background:#FFB627"></i>tor</p>
+    <div class="card"><h3>Powtórzenia: ${o.reps.length}</h3><ul class="cmp-notes">${o.notes.map(n=>`<li class="${n.w?'bad':n.ok?'good':''}">${esc(n.t)}</li>`).join('')}</ul></div>
+    ${o.reps.length?`<div class="card"><h3>${esc(CMPLAB[k0][0].toUpperCase()+CMPLAB[k0].slice(1))} w czasie</h3>${cmpChart(o,k0)}<p class="muted">Linia ciągła: ty, przerywana: wzorzec. Szare pola to powtórzenia.</p>${tab}</div>`:''}
+    <p class="muted">Kąty z boku, z dokładnością kilku stopni. Wzorzec to animacja ćwiczenia z aplikacji. Film nie jest nigdzie zapisywany.</p>
+    <div class="row"><button class="ghost" data-cmp="pick">Inny film</button><input type="file" id="cmp-f" accept="video/*" hidden></div>`;
+  const v=document.getElementById('cmp-v'),sl=document.getElementById('cmp-s'),pl=B.querySelector('[data-cmp=play]');
+  v.addEventListener('loadeddata',()=>cmpDraw());v.addEventListener('seeked',()=>{sl.value=v.currentTime;cmpDraw()});
+  v.addEventListener('play',()=>{pl.textContent='Pauza';const tick=()=>{if(v.paused||!CMP.on)return;sl.value=v.currentTime;cmpDraw();requestAnimationFrame(tick)};tick()});
+  v.addEventListener('pause',()=>{pl.textContent='Odtwórz';cmpDraw()});
+  new ResizeObserver(()=>cmpDraw()).observe(v)}
+// wykres: kąt w czasie (ty) i wzorzec w tej samej chwili ruchu (przerywany)
+function cmpChart(o,k){const W=320,H=110,T=o.T||1,vals=o.ang.map(a=>a[k]),rv=o.p.map(p=>cmpAngles(cmpRefAt(o.R,Math.max(0,Math.min(1,p))))[k]);
+  const all=vals.concat(rv),lo=Math.min(...all)-5,hi=Math.max(...all)+5,X=t=>(t/T*(W-30)+28).toFixed(1),Y=v=>(H-14-(v-lo)/(hi-lo||1)*(H-24)).toFixed(1);
+  const path=a=>a.map((v,i)=>(i?'L':'M')+X(o.frames[i].t)+' '+Y(v)).join('');
+  return `<svg class="cmp-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kąt w czasie: ty i wzorzec">
+    ${o.reps.map(r=>`<rect x="${X(o.frames[r.s].t)}" y="4" width="${(X(o.frames[r.e].t)-X(o.frames[r.s].t)).toFixed(1)}" height="${H-18}" fill="var(--line)" opacity=".5"/>`).join('')}
+    <path d="${path(rv)}" fill="none" stroke="var(--done)" stroke-width="2" stroke-dasharray="4 3"/><path d="${path(vals)}" fill="none" stroke="var(--ink)" stroke-width="2"/>
+    <text x="2" y="${Y(hi-5)}" font-size="10" fill="var(--muted)">${Math.round(hi-5)}°</text><text x="2" y="${Y(lo+5)}" font-size="10" fill="var(--muted)">${Math.round(lo+5)}°</text>
+    <text x="${W-2}" y="${H-2}" font-size="10" fill="var(--muted)" text-anchor="end">${T.toFixed(0)} s</text></svg>`}
+// nakładka na film: twój szkielet, wzorzec zakotwiczony w stawie, który najmniej się rusza, tor i kąty
+function cmpDraw(){const o=CMP.res,v=document.getElementById('cmp-v'),c=document.getElementById('cmp-c');if(!o||!v||!c)return;
+  const r=v.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);c.width=r.width*dpr;c.height=r.height*dpr;const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,r.width,r.height);
+  const s=Math.min(r.width/o.W,r.height/o.H),ox=(r.width-o.W*s)/2,oy=(r.height-o.H*s)/2,X=p=>[ox+p[0]*s,oy+p[1]*s];
+  const t=v.currentTime;let i=0;while(i<o.frames.length-1&&o.frames[i+1].t<=t)i++;const P=o.raw[i],cs=getComputedStyle(document.body),col=n=>cs.getPropertyValue(n).trim();
+  const line=(a,b,w,cl,d)=>{x.strokeStyle=cl;x.lineWidth=w;x.setLineDash(d||[]);x.beginPath();x.moveTo(...X(a));x.lineTo(...X(b));x.stroke()};
+  const rep=o.reps.find(q=>i>=q.s&&i<=q.e);
+  if(CMP.show.path&&rep){x.strokeStyle='#FFB627';x.lineWidth=2.5;x.setLineDash([5,4]);x.beginPath();for(let k=rep.s;k<=i;k++){const q=X(o.raw[k][o.R.barJ]);k===rep.s?x.moveTo(...q):x.lineTo(...q)}x.stroke()}
+  if(CMP.show.ref){const R=o.R,G=cmpRefAt(R,Math.max(0,Math.min(1,o.p[i]))),len={};CMPED.forEach(([a,b])=>len[a+b]=cmpMed(o.A.map(q=>Math.hypot(q[a][0]-q[b][0],q[a][1]-q[b][1]))));
+    const g={[R.anc]:P[R.anc].slice(0,2)},seen=new Set([R.anc]);let ch=true;while(ch){ch=false;CMPED.forEach(([a,b])=>{[[a,b],[b,a]].forEach(([u,w])=>{if(seen.has(u)&&!seen.has(w)){
+      const d=[G[w][0]-G[u][0],G[w][1]-G[u][1]],n=Math.hypot(d[0],d[1])||1,L=len[a+b]||0;g[w]=[g[u][0]+o.fc*d[0]/n*L,g[u][1]-d[1]/n*L];seen.add(w);ch=true}})})}
+    x.globalAlpha=.9;CMPED.forEach(([a,b])=>{if(g[a]&&g[b])line(g[a],g[b],4,'#4ADE80',[7,5])});x.globalAlpha=1}
+  CMPED.forEach(([a,b])=>line(P[a],P[b],3.5,'rgba(255,255,255,.95)'));x.setLineDash([]);
+  Object.keys(P).forEach(k=>{if(k==='he')return;const q=X(P[k]);x.fillStyle='#fff';x.beginPath();x.arc(q[0],q[1],3.5,0,7);x.fill()});
+  if(CMP.show.ang){const J={knee:'kn',hip:'hp',elbow:'el',trunk:'hp',head:'hd'},G=cmpAngles(cmpRefAt(o.R,Math.max(0,Math.min(1,o.p[i])))),fs=Math.max(12,Math.min(15,r.width/26));
+    x.font=`700 ${fs}px system-ui,sans-serif`;const L=o.R.keys.map(k=>{const q=X(P[J[k]]),txt=`${CMPLAB[k]} ${Math.round(o.ang[i][k])}° · wz. ${Math.round(G[k])}°`,w=x.measureText(txt).width+12;
+      return {txt,w,px:Math.max(2,Math.min(r.width-w-2,q[0]+(o.fc>0?-w-10:10))),py:Math.max(fs+4,Math.min(r.height-4,q[1]+(k==='trunk'?-fs*1.6:0)))}}).sort((a,b)=>a.py-b.py);
+    // napisy jeden pod drugim, bez nachodzenia
+    L.forEach((l,n)=>{for(let m=0;m<n;m++){const o2=L[m];if(l.px<o2.px+o2.w&&o2.px<l.px+l.w&&Math.abs(l.py-o2.py)<fs+10)l.py=o2.py+fs+10}
+      x.fillStyle='rgba(20,24,30,.8)';x.fillRect(l.px,l.py-fs-2,l.w,fs+8);x.fillStyle='#fff';x.fillText(l.txt,l.px+6,l.py+1)})}}
 // przebieg ruchu w fazie (postęp 0..1 co 0,1 czasu), średnia z 20 faz nagrań CMU (przysiady, wykroki, podnoszenie z podłogi):
 // opuszczanie rusza wolno i najszybsze jest za połową, podnoszenie rusza szybciej i dłużej wyhamowuje; poza tym gładkie przejście
 const PROF={d:[0,.028,.087,.175,.297,.441,.591,.74,.868,.958,1],u:[0,.054,.156,.285,.422,.564,.698,.813,.905,.97,1]};
@@ -3862,6 +4058,7 @@ $('#view').addEventListener('click',async e=>{
   if(t.id==='beeptest'){audioInit();beep(1);setTimeout(()=>beep(3),700);return toast('Powinny być 1 + 3 piknięcia')}
   if(t.dataset.animpause||t.dataset.animrestart||t.dataset.animfull)return animCtl(t);
   if(t.dataset.v3dopen)return v3dOpen(t.dataset.v3dopen);
+  if(t.dataset.cmpopen)return cmpOpen(t.dataset.cmpopen);
   if(t.dataset.animmode){S.animMode=t.dataset.animmode;save();return render()}
   if(t.dataset.animvar){const [n,k]=t.dataset.animvar.split('|');S.animv=Object.assign(S.animv||{},{[n]:k});save();return render()}
   if(t.dataset.info){const k=t.dataset.info;infoOpen.has(k)?infoOpen.delete(k):infoOpen.add(k);return render()}
