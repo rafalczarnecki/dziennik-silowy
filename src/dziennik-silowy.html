@@ -368,7 +368,7 @@ const ALT={
   'Nordic curl':['Uginanie podudzi leżąc','Rumuński martwy ciąg']
 };
 
-const VER='2026-12-02i';
+const VER='2026-12-02j';
 const KEY='dziennik-silowy-v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1869,7 +1869,7 @@ function v3dScene(M,D){
   D.st.forEach(e=>{
     if(e[0]==='box'){const [x0,x1,y0,y1,z0,z1]=e.slice(1),y00=y0<=0?-3:y0,a=W([x0,y00,z0]),b=W([x1,y1,z1]);if(y0<=0)a.y=0;const s=b.clone().sub(a);
       const m=new T.Mesh(new T.BoxGeometry(Math.abs(s.dot(M.fwd)),Math.abs(s.y),Math.abs(s.dot(M.left))),mat(y1-y0<6?V3DCOL.pad:V3DCOL.frame));m.position.copy(a.clone().add(b).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new V(1,0,0),M.fwd);m.castShadow=m.receiveShadow=true;g.add(m)}
-    if(e[0]==='quad'){const q=e[1],c=q.reduce((s,p)=>v3(s,p,.25),[0,0,0]),u=sub3(q[1],q[0]),w=sub3(q[3],q[0]),n=nrm3(cross3(u,w));
+    if(e[0]==='quad'&&D.key!=='legpress'){const q=e[1],c=q.reduce((s,p)=>v3(s,p,.25),[0,0,0]),u=sub3(q[1],q[0]),w=sub3(q[3],q[0]),n=nrm3(cross3(u,w));
       if(n[1]<0)n.forEach((x,i)=>n[i]=-x);
       const m=new T.Mesh(new T.BoxGeometry(len3(w)*M.sc,2.2*M.sc,len3(u)*M.sc),mat(V3DCOL.pad));const bx=W(v3(c,w,.5)).sub(W(c)).normalize(),bz=W(v3(c,u,.5)).sub(W(c)).normalize(),by=new V().crossVectors(bz,bx).normalize();
       m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(bx,by,bz));m.position.copy(W(v3(c,n,-1.1)));m.castShadow=m.receiveShadow=true;g.add(m)}
@@ -1902,6 +1902,98 @@ function v3dProps(M,D,st,G){
   });
   for(let i=n;i<it.length;i++)it[i].visible=false;for(let i=0;i<n;i++)it[i].visible=true;
 }
+// maszyny w 3D: rama, podpory siedzisk, wyciągi z bloczkiem i stosem ciężarów, dźwignie, sanki i platformy ruszające się z ciałem
+const V3DMK=['hack','legpress','addu','revflyM','mrow','legcurl','legcurlS','pulldown','pulldownN','crow','facepull','ext','bayes','chop'];
+function v3dMach(M,D){
+  const T=THREE,V=T.Vector3,g=new T.Group(),dyn=[],sc=M.sc,W=p=>v3dW(M,p,D.cx),O=W([0,0,0]),Wd=v=>W(v).sub(O),key=D.key;
+  g.userData.dyn=dyn;if(!V3DMK.includes(key)&&!D.pr.some(x=>x[0]==='cable'))return g;
+  const MM=V3D.mm||(V3D.mm={fr:new T.MeshStandardMaterial({color:'#3a404b',metalness:.55,roughness:.45}),pad:new T.MeshStandardMaterial({color:V3DCOL.pad,roughness:.75}),
+    st:new T.MeshStandardMaterial({color:V3DCOL.steel,metalness:.8,roughness:.3}),wt:new T.MeshStandardMaterial({color:'#17191e',metalness:.35,roughness:.5}),
+    pin:new T.MeshStandardMaterial({color:'#D7192F',roughness:.5}),wtP:new T.MeshStandardMaterial({color:'#17191e',metalness:.35,roughness:.5,transparent:true})});
+  const BX=new T.BoxGeometry(1,1,1),CY=new T.CylinderGeometry(1,1,1,20);
+  const mk=(geo,m)=>{const o=new T.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o);return o};
+  // prostopadłościan o środku c i osiach a, b (jednostki aplikacji)
+  const setBox=(o,c,a,b,la,lb,lc)=>{const X=Wd(a).normalize(),Y0=Wd(b),Y=Y0.sub(X.clone().multiplyScalar(Y0.dot(X))).normalize(),Z=new V().crossVectors(X,Y);
+    o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,Y,Z));o.scale.set(la*sc,lb*sc,lc*sc);o.position.copy(W(c))};
+  const box=(x0,x1,y0,y1,z0,z1,m=MM.fr)=>{const o=mk(BX,m);setBox(o,[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],[1,0,0],[0,1,0],Math.abs(x1-x0),Math.abs(y1-y0),Math.abs(z1-z0));return o};
+  const setTube=(o,p,q,r)=>{const a=W(p),b=W(q);o.scale.set(r*sc,Math.max(1e-4,a.distanceTo(b)),r*sc);o.position.copy(a.clone().add(b).multiplyScalar(.5));const d=b.sub(a);if(d.lengthSq()>1e-12)o.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize())};
+  const tube=(p,q,r=1.6,m=MM.fr)=>{const o=mk(CY,m);setTube(o,p,q,r);return o};
+  const post=(x,z,y1,y0=0,w=4)=>box(x-w/2,x+w/2,y0,y1,z-w/2,z+w/2);
+  const dtube=(pf,qf,r=1.6,m=MM.fr)=>{const A=D.SPL[0].P,o=tube(pf(A),qf(A),r,m);dyn.push(J=>setTube(o,pf(J),qf(J),r));return o};
+  const dbox=(f,m=MM.fr)=>{const o=mk(BX,m);const s=J=>{const b=f(J);setBox(o,b.c,b.a,b.b,b.la,b.lb,b.lc)};s(D.SPL[0].P);dyn.push(s);return o};
+  const disk=(c,r,h,m=MM.wt)=>tube(v3(c,[0,0,-h/2]),v3(c,[0,0,h/2]),r,m);
+  const ddisk=(cf,r,h,m=MM.wtP)=>dtube(J=>v3(cf(J),[0,0,-h/2]),J=>v3(cf(J),[0,0,h/2]),r,m);
+  const P0=D.SPL[0].P,nodes=D.SPL.map(s=>s.P),far=f=>nodes.reduce((b,P)=>len3(sub3(f(P),f(P0)))>len3(sub3(f(b),f(P0)))?P:b,P0);
+  const mid=(J,a,b)=>mid3(J[a],J[b]),zs=(p,z)=>[p[0],p[1],z];
+  // stos ciężarów z prowadnicami; płytki nad bolcem podnoszą się o lift(J)
+  const stack=(x,z,ax,lift)=>{const hw=10,hd=5.5,H=104,[wx,wz]=ax==='z'?[hd,hw]:[hw,hd];
+    box(x-wx-3,x+wx+3,0,3,z-wz-3,z+wz+3);box(x-wx-3,x+wx+3,H,H+4,z-wz-3,z+wz+3);
+    [-1,1].forEach(s=>post(ax==='z'?x:x+s*(wx+1.5),ax==='z'?z+s*(wz+1.5):z,H,3,3));
+    [-1,1].forEach(s=>tube(ax==='z'?[x,3,z+s*5]:[x+s*5,3,z],ax==='z'?[x,H,z+s*5]:[x+s*5,H,z],.45,MM.st));
+    const N=12,NL=5,pl=[];for(let i=0;i<N;i++)pl.push(mk(BX,MM.wt));const cap=mk(BX,MM.st),rod=mk(CY,MM.st),pin=mk(CY,MM.pin);
+    const set=y=>{pl.forEach((o,i)=>{const yy=3+i*2.9+1.3+(i>=N-NL?y:0);setBox(o,[x,yy,z],[1,0,0],[0,1,0],wx*1.84,2.5,wz*1.84)});
+      const top=3+N*2.9+y;setBox(cap,[x,top+1,z],[1,0,0],[0,1,0],wx*1.2,2,wz*1.2);setTube(rod,[x,3+(N-NL)*2.9+y-3,z],[x,top+10,z],.5);
+      const py=3+(N-NL)*2.9+1.3+y,pd=ax==='z'?[1,0,0]:[0,0,1],pe=ax==='z'?wx:wz;setTube(pin,v3([x,py,z],pd,pe*.6),v3([x,py,z],pd,pe+3),.55)};
+    set(0);dyn.push(J=>set(Math.max(0,Math.min(40,lift(J)))))};
+  // podpory: siedzisko bez nóżki dostaje słupek, pionowa poduszka belkę do przodu
+  const ST=(D.st||[]).filter(e=>e[0]==='box'),HP=P0.hp;
+  ST.forEach(e=>{const [x0,x1,y0,y1,z0,z1]=e.slice(1);if(y0<=2)return;
+    if(ST.some(f=>f!==e&&f[1]<x1&&f[2]>x0&&f[4]>=y0-1.5&&f[4]<=y0+1.5))return;
+    const cx=(x0+x1)/2,cz=(z0+z1)/2,tall=y1-y0>10;
+    if(key==='pulldown'||key==='pulldownN'){box(x1,x1+12,y0+.5,y1-.5,-3,3);post(x1+12,0,y1,0,5);return}
+    if(key==='legcurlS'&&!tall){box(cx-3,cx+3,y0+.5,y1-.5,z0,-20);post(cx,-20,y1,0,5);return}
+    if(tall){const s=cx>HP[0]?1:-1,xe=s>0?Math.max(x1+30,cx+30):Math.min(x0-14,cx-14),ym=(y0+y1)/2;box(Math.min(cx,xe),Math.max(cx,xe),ym-2.5,ym+2.5,cz-2.5,cz+2.5);post(xe,cz,ym+2.5,0,5);return}
+    const n=x1-x0>30?[x0+3,x1-3]:[cx];n.forEach(x=>post(x,cz,y0,0,4));box(x0+2,x1-2,0,2.5,cz-8,cz+8)});
+  // wyciąg: bloczek w punkcie zaczepu, kolumna za nim, stos ciężarów przy kolumnie
+  D.pr.filter(x=>x[0]==='cable').forEach(([,j,o])=>{const c=[o[0],o[1],o[2]||0],hand=J=>J[j]||mid(J,'wrL','wrR');
+    let dx=c[0]-HP[0],dz=c[2]-HP[2],L=Math.hypot(dx,dz);const over=L<20;if(over){dx=1;dz=0;L=1}dx/=L;dz/=L;
+    const off=over?32:8,px=c[0]+dx*off,pz=c[2]+dz*off,H=Math.max(112,c[1]+8),ax=Math.abs(dx)>=Math.abs(dz)?'z':'x';
+    post(px,pz,H,0,6);box(px-9,px+9,0,2.5,pz-9,pz+9);
+    tube([px,c[1],pz],c,1.4);const pa=[-dz,0,dx];tube(v3(c,pa,-1),v3(c,pa,1),3.2,MM.st);tube(v3(c,pa,-1.4),v3(c,pa,1.4),1,MM.fr);
+    const Ls=nodes.map(P=>len3(sub3(hand(P),c))),Lmin=Math.min(...Ls);
+    stack(px+dx*14,pz+dz*14,ax,J=>(len3(sub3(hand(J),c))-Lmin)*.5);box(Math.min(px,px+dx*14)-2,Math.max(px,px+dx*14)+2,H-4,H,Math.min(pz,pz+dz*14)-2,Math.max(pz,pz+dz*14)+2)});
+  // dźwignia uginania nóg: oś przy kolanie, wałek za kostkami
+  if(key==='legcurl'||key==='legcurlS'){const sg=key==='legcurl'?1:-1,kn=J=>mid(J,'knL','knR'),an=J=>mid(J,'anL','anR');
+    const pad=J=>{const sd=sub3(an(J),kn(J)),l=len3(sd)||1,u=[sd[0]/l,sd[1]/l,0],n=[-u[1]*sg,u[0]*sg,0];return v3(v3(an(J),n,4.2),u,-2)};
+    const pv=kn(P0);[-1,1].forEach(s=>{tube([pv[0],pv[1],s*13],[pv[0],pv[1],s*17],3,MM.st);dtube(J=>[pv[0],pv[1],s*15],J=>{const p=pad(J);return[p[0],p[1],s*15]},1.5)});
+    dtube(J=>v3(pad(J),[0,0,-15]),J=>v3(pad(J),[0,0,15]),1,MM.st);[-1,1].forEach(s=>dtube(J=>v3(pad(J),[0,0,s*1.5]),J=>v3(pad(J),[0,0,s*12]),3.2,MM.pad));
+    tube([pv[0],pv[1],-17],[pv[0],0,-17],2);box(pv[0]-6,pv[0]+6,0,2.5,-20,-14);
+    const pA=pad(P0);stack(key==='legcurl'?116:112,0,'z',J=>len3(sub3(pad(J),pA))*.45);box(pv[0],key==='legcurl'?116:112,0,2.5,-2,2)}
+  // przywodziciele: poduszki po wewnętrznej stronie kolan na ramionach z osią pod siedziskiem
+  if(key==='addu'){[['L',1],['R',-1]].forEach(([s,sg])=>{const pd=J=>{const k=J['kn'+s],hp=J['hp'+s],t=nrm3([k[0]-hp[0],0,k[2]-hp[2]]),inn=[t[2]*sg,0,-t[0]*sg];const r=v3(v3(k,t,-2.5),inn,6.5);if(r[2]*sg<3.2)r[2]=3.2*sg;return r};
+      dtube(J=>[56,13,sg*3],J=>{const p=pd(J);return[p[0],13,p[2]]},1.4);dtube(J=>{const p=pd(J);return[p[0],13,p[2]]},J=>{const p=pd(J);return[p[0],p[1]-6,p[2]]},1.2);
+      dtube(J=>v3(pd(J),[0,-6,0]),J=>v3(pd(J),[0,6,0]),3,MM.pad)});
+    tube([56,13,-4],[56,13,4],2.5,MM.st);const kA=P0.knL;stack(14,0,'z',J=>len3(sub3(J.knL,kA))*.7);box(14,36,0,2.5,-2,2)}
+  // tylne barki: ramiona w kształcie L z osią nad barkami, uchwyty w dłoniach
+  if(key==='revflyM'){const y=64,piv=s=>[P0.sh[0]+1,y,s*9];
+    [['L',1],['R',-1]].forEach(([s,sg])=>{const w=J=>J['wr'+s];dtube(J=>piv(sg),J=>[w(J)[0],y,w(J)[2]],1.3);dtube(J=>[w(J)[0],y,w(J)[2]],J=>v3(w(J),[0,-5,0]),1.1);
+      dtube(J=>v3(w(J),[0,-5,0]),J=>v3(w(J),[0,5,0]),1.2,MM.pad);tube(v3(piv(sg),[0,-2,0]),v3(piv(sg),[0,4,0]),2.6,MM.st)});
+    box(P0.sh[0]-2,96,y+4,y+8,-12,12);post(96,0,y+8,0,6);const wA=P0.wrL;stack(96,-34,'x',J=>len3(sub3(J.wrL,wA))*.35);box(94,98,0,2.5,-34,0)}
+  // wiosłowanie na maszynie: dźwignie zawieszone z góry, obciążenie na trzpieniach
+  if(key==='mrow'){const B=far(J=>J.wrL),hA=P0.wrL,hB=B.wrL,m=mid3(hA,hB),d=sub3(hB,hA),pp=nrm3([-d[1],d[0],0]),pu=pp[1]<0?pp.map(x=>-x):pp,t=(82-m[1])/(pu[1]||1),pv=[m[0]+pu[0]*t,82,0];
+    tube([pv[0],pv[1],-24],[pv[0],pv[1],24],1.8,MM.st);[-1,1].forEach(s=>{post(pv[0],s*24,pv[1]+3,0,5);box(pv[0]-10,pv[0]+10,0,2.5,s*24-4,s*24+4)});box(pv[0]-3,pv[0]+3,pv[1]+1,pv[1]+5,-26,26);
+    [['L',1],['R',-1]].forEach(([s,sg])=>{const w=J=>J['wr'+s];dtube(J=>[pv[0],pv[1],sg*14],J=>[w(J)[0],w(J)[1]+5,sg*14],1.5);dtube(J=>[w(J)[0],w(J)[1]+5,sg*14],J=>v3(w(J),[0,5,0]),1.2);
+      dtube(J=>v3(w(J),[0,-5,0]),J=>v3(w(J),[0,5,0]),1.2,MM.pad);
+      const hm=J=>{const q=[w(J)[0],w(J)[1]+5,sg*14];return v3([pv[0],pv[1],sg*14],sub3(q,[pv[0],pv[1],sg*14]),.8)};dtube(J=>hm(J),J=>v3(hm(J),[0,0,sg*11]),.9,MM.st);ddisk(J=>v3(hm(J),[0,0,sg*8]),8,2)})}
+  // hack: szyny pod kątem tułowia, oparcie i wałki na barki jadą z ciałem
+  if(key==='hack'){const B=far(J=>J.hp),u=nrm3([P0.sh[0]-P0.hp[0],P0.sh[1]-P0.hp[1],0]),n=[-u[1],u[0],0];
+    const lo=v3(v3(B.hp,n,10),u,-16),hi=v3(v3(P0.sh,n,10),u,22);
+    [-1,1].forEach(s=>{tube(v3(lo,[0,0,s*16]),v3(hi,[0,0,s*16]),1.8,MM.st);post(hi[0],s*16,hi[1]+2,0,5);post(lo[0],s*16,lo[1]+2,0,5);box(Math.min(lo[0],hi[0]),78,0,2.5,s*16-3,s*16+3)});
+    const pc=J=>{const a=v3(J.hp,u,-6),b=v3(J.sh,u,7);return{c:v3(mid3(a,b),n,7.5),l:len3(sub3(b,a))}};
+    dbox(J=>{const p=pc(J);return{c:p.c,a:u,b:n,la:p.l,lb:3.4,lc:20}},MM.pad);
+    dbox(J=>{const p=pc(J);return{c:v3(p.c,n,2.8),a:u,b:n,la:p.l*.8,lb:2.2,lc:36}});
+    [-1,1].forEach(s=>{dtube(J=>zs(v3(v3(J.sh,n,5),u,4.5),s*8),J=>zs(v3(v3(J.sh,n,-4),u,4.5),s*8),2.6,MM.pad);
+      const hc=J=>{const p=pc(J);return v3(v3(p.c,u,-p.l*.5),n,3)};dtube(J=>v3(hc(J),[0,0,s*14]),J=>v3(hc(J),[0,0,s*27]),.9,MM.st);ddisk(J=>v3(hc(J),[0,0,s*22]),8,2)})}
+  // suwnica 45°: platforma na saniach jedzie po szynach razem ze stopami
+  if(key==='legpress'){const B=far(J=>J.anL),c=J=>v3(mid3(mid(J,'anL','anR'),mid(J,'toL','toR')),[1.5,1.5,0]),q=[-.71,.71,0],nP=[.71,.71,0];
+    const cA=c(P0),cB=c(B),lo=v3(v3(cB,nP,-6),q,-14),hi=v3(v3(cA,nP,44),q,-14);
+    [-1,1].forEach(s=>{tube(zs(lo,s*12),zs(hi,s*12),1.8,MM.st);post(hi[0],s*12,hi[1]+2,0,5);post(lo[0],s*12,lo[1],0,4)});
+    box(8,hi[0]+3,0,2.5,-14,14);const ub=nrm3(sub3(P0.sh,P0.hp)),nb=[-ub[1],ub[0],0].map(x=>ub[0]<0?x:-x),bc=v3(mid3(v3(P0.hp,ub,-3),v3(P0.hd,ub,4)),nb,6.5),bl=len3(sub3(v3(P0.hd,ub,4),v3(P0.hp,ub,-3)));
+    const bp=mk(BX,MM.pad);setBox(bp,bc,ub,nb,bl,3,22);const lw=v3(bc,ub,-bl/2);post(bc[0],0,bc[1]-3,0,4);post(lw[0]+2,0,lw[1],0,4);
+    dbox(J=>({c:v3(c(J),nP,1.2),a:q,b:nP,la:24,lb:2.4,lc:36}),MM.fr);
+    dbox(J=>({c:v3(c(J),nP,6),a:q,b:nP,la:28,lb:7,lc:28}));
+    const hz=J=>v3(v3(c(J),nP,6),q,-9);[-1,1].forEach(s=>{dtube(J=>v3(hz(J),[0,0,s*14]),J=>v3(hz(J),[0,0,s*27]),.9,MM.st);ddisk(J=>v3(hz(J),[0,0,s*20]),9,2);ddisk(J=>v3(hz(J),[0,0,s*22.5]),9,2)})}
+  return g}
 function v3dUI(){
   let el=document.getElementById('v3d');if(el)return el;
   el=document.createElement('div');el.id='v3d';el.className='v3d';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Widok 3D');
@@ -1950,8 +2042,8 @@ function v3dStart(D){
   // środek: kostki w pozycji startowej
   const P0=D.SPL[0].P;D.cx=(P0.anL[0]+P0.anR[0])/2;X.bg=v3dScene(M,D);X.S3.add(X.bg);X.props.clear();X.props.userData={};
   // kadr: wszystkie stawy w całym ruchu
-  const bb=new T.Box3();D.SPL.forEach(s=>['hd','hp','wrL','wrR','anL','anR','toL','toR','knL','knR','shL','shR'].forEach(k=>bb.expandByPoint(v3dW(M,s.P[k],D.cx))));X.bg.traverse(o=>{if(o.isMesh)bb.expandByObject(o)});
-  D.box=bb;D.size=bb.getSize(new T.Vector3());D.ctr=bb.getCenter(new T.Vector3());
+  const bb=new T.Box3();D.SPL.forEach(s=>['hd','hp','wrL','wrR','anL','anR','toL','toR','knL','knR','shL','shR'].forEach(k=>bb.expandByPoint(v3dW(M,s.P[k],D.cx))));X.bg.traverse(o=>{if(o.isMesh)bb.expandByObject(o)});D.pr.forEach(x=>{if(x[0]==='cable')bb.expandByPoint(v3dW(M,[x[2][0],x[2][1],x[2][2]||0],D.cx))});
+  D.box=bb;D.size=bb.getSize(new T.Vector3());try{const mg=v3dMach(M,D);X.bg.add(mg);D.mdyn=mg.userData.dyn}catch(e){D.mdyn=[]}D.ctr=bb.getCenter(new T.Vector3());
   try{D.mus=v3dMusPlan(D)}catch(e){D.mus=null}if(M.mus)M.mus.cur={};
   try{D.hint=v3dHintPlan(D);const H=v3dHintRig(X);v3dHintColors(H);v3dHintLines(M,D,H)}catch(e){D.hint=null}
   V3D.D=D;V3D.fit();v3dView(V3D.view,1);
@@ -2089,9 +2181,10 @@ function v3dDeclutter(L,cam){if(L.length<2)return;const T=THREE,cu=new T.Vector3
 function v3dFrame(dt){
   const X=V3D.r,D=V3D.D,M=V3D.model;if(!X||!D)return;
   if(!V3D.paused)V3D.t+=dt*V3D.speed;const t=V3D.t%D.T,st=v3dPose(D,t);
-  v3dApply(M,D,st);v3dProps(M,D,st,X.props);v3dMusPaint(M,D,t,dt);v3dHintFrame(M,D,t);
+  v3dApply(M,D,st);v3dProps(M,D,st,X.props);(D.mdyn||[]).forEach(f=>f(st.J));v3dMusPaint(M,D,t,dt);v3dHintFrame(M,D,t);
   // z boku talerze zasłaniają ciało: półprzezroczyste
-  const pm=X.props.userData.pm;if(pm){const vd=X.cam.position.clone().sub(X.ctl.target).setY(0).normalize(),sd=Math.abs(vd.dot(M.left)),op=sd>.8?.28:sd>.6?.28+(.8-sd)/.2*.72:1;pm.opacity=op;pm.depthWrite=op>.99}
+  {const vd=X.cam.position.clone().sub(X.ctl.target).setY(0).normalize(),sd=Math.abs(vd.dot(M.left)),op=sd>.8?.28:sd>.6?.28+(.8-sd)/.2*.72:1,pm=X.props.userData.pm;
+    [pm,V3D.mm&&V3D.mm.wtP].forEach(m=>{if(m){m.opacity=op;m.depthWrite=op>.99}})}
   let c=null;D.caps.forEach(x=>{if(t>=x.s&&t<=x.e&&(!c||x.p>c.p))c=x});const cap=document.getElementById('v3d-cap'),txt=c?c.h+': '+c.t:'';
   if(cap&&cap._t!==txt){cap._t=txt;cap.textContent='';if(c){const b=document.createElement('b');b.textContent=c.h+': ';cap.append(b,c.t)}}
   if(V3D.goal){X.cam.position.lerp(V3D.goal,.12);if(X.cam.position.distanceTo(V3D.goal)<.01)V3D.goal=null}
@@ -2366,7 +2459,7 @@ const ANIM={
     su:[['Kolano i ręka na ławce, plecy równolegle do podłogi',[['tm',[0,-4,0],[0,7,0],'b']]],['Druga stopa na podłodze, wbij ją',[['anL',[0,-5,0],[0,7,0]]]],['Napnij brzuch, barki równo',C_BRZ]],
     mv:[['W górę:','hantel do biodra, łokieć blisko tułowia, ściągnij łopatkę',[['elL',[-3,3,0],[0,0,0]]],'wrL'],['W dół:','opuść do prostej ręki',[],'wrL']]},
   crow:{A:AN({ftAbs:1,t:12,ft:20,feet:{abs:[76,6],w:8,pole:[0,1,0]},ua:90,uab:6,fa:90,fab:6}),B:AN({ftAbs:1,t:-4,ft:20,feet:{abs:[76,6],w:8,pole:[0,1,0]},hold:{j:'sh',o:[8,-12],w:8,pole:[-1,0,.3]}}),
-    an:['hp',[36,14]],pr:[['cable','wr',[112,38]]],st:[['box',16,54,9,12,-9,9],['box',80,83,0,20,-12,12]],
+    an:['hp',[36,14]],pr:[['cable','wr',[90,26]]],st:[['box',16,54,9,12,-9,9],['box',80,83,0,20,-12,12]],
     su:[['Stopy na podpórkach, kolana lekko ugięte',[['anL',[4,0,0],[-6,0,0],'m']]],['Tułów prosto, plecy proste, napnij brzuch',C_BRZ]],
     mv:[['Do siebie:','uchwyt do brzucha, łokcie do tyłu blisko tułowia, ściągnij łopatki',[['elL',[-4,0,0],[0,0,0],'m'],...C_LOP],'wr'],['Powrót:','ręce do przodu, tułów prawie nieruchomo',[],'wr']]},
   mrow:{A:AN({th:90,sh:180,ua:90,uab:6,fa:90,fab:6}),B:AN({th:90,sh:180,hold:{j:'sh',o:[7,-8],w:11.5,pole:[-1,0,.4]}}),

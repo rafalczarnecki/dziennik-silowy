@@ -457,6 +457,14 @@ test('Widok 3D: strzałki i kąty — łopatki, biodra, broda, tory ruchu',async
   eq(A.errs,[]);
 });
 
+test('Widok 3D: maszyny — każda maszyna i wyciąg ma swój model',async()=>{
+  const A=app(base());await wait(50);const MK=A.w.eval('V3DMK');
+  ['Hack squat','Wypychanie nóg na suwnicy','Przywodzenie na maszynie','Odwrotne rozpiętki na maszynie','Wiosłowanie na maszynie','Uginanie podudzi leżąc','Uginanie podudzi siedząc','Ściąganie drążka nachwytem','Wiosłowanie na wyciągu siedząc','Face pull','Prostowanie ramion na wyciągu','Bayesian curl','Wood chopper']
+    .forEach(n=>{const D=A.w.v3dData(n);ok(D,'dane '+n);ok(MK.includes(D.key),'model maszyny dla '+n+' ('+D.key+')')});
+  ['Wiosłowanie na wyciągu siedząc','Face pull','Ściąganie drążka nachwytem'].forEach(n=>ok(A.w.v3dData(n).pr.some(x=>x[0]==='cable'),'zaczep linki '+n));
+  eq(A.errs,[]);
+});
+
 (async()=>{
   const only=process.argv[2];
   for(const [n,f] of tests){if(only&&!n.includes(only))continue;
